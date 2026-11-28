@@ -33,6 +33,7 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
     case 'passTurn':
     case 'guessWord':
     case 'revealWord':
+    case 'spinWheel':
       return applyRoundAction(state, action);
     case 'nextRound':
       return startNextRound(state, action.random);

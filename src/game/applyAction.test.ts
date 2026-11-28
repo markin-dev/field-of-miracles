@@ -11,6 +11,7 @@ const FAKE_ROUND: RoundState = {
   eliminatedTeamIds: [],
   namedLetters: [],
   outcome: null,
+  lastSpin: null,
 };
 
 const PLAYING_STATE: GameState = {

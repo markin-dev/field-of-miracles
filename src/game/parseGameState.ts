@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from './config';
-import type { GameStage, GameState, Question, QuestionSet, QuestionSource, RoundOutcome, RoundState, Team } from './types';
+import { WHEEL_SECTORS } from './wheel';
+import type { GameStage, GameState, Question, QuestionSet, QuestionSource, RoundOutcome, RoundState, Spin, Team } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,6 +37,17 @@ const isOutcome = (value: unknown): value is RoundOutcome | null =>
   value === null ||
   (isRecord(value) && (value.kind === 'noWinner' || (value.kind === 'won' && typeof value.teamId === 'string')));
 
+const isRoll = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
+
+const isSpin = (value: unknown): value is Spin | null =>
+  value === null ||
+  (isRecord(value) &&
+    isCount(value.id) &&
+    isCount(value.sectorIndex) &&
+    value.sectorIndex < WHEEL_SECTORS.length &&
+    isRoll(value.offsetRoll) &&
+    isRoll(value.turnsRoll));
+
 const isRound = (value: unknown): value is RoundState | null => {
   if (value === null) {
     return true;
@@ -45,14 +57,15 @@ const isRound = (value: unknown): value is RoundState | null => {
     return false;
   }
 
-  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome } = value;
+  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome, lastSpin } = value;
 
   return (
     isCount(questionIndex) &&
     typeof currentTeamId === 'string' &&
     isStringList(eliminatedTeamIds) &&
     isStringList(namedLetters) &&
-    isOutcome(outcome)
+    isOutcome(outcome) &&
+    isSpin(lastSpin)
   );
 };
 
@@ -61,12 +74,22 @@ const isTeamList = (value: unknown): value is Team[] =>
 
 // Сохранение могло испортиться или остаться от старой версии — тогда игра начинается с чистой подготовки
 export const parseGameState = (value: unknown): GameState | null => {
-  if (!isRecord(value) || value.version !== 2) {
+  if (!isRecord(value) || value.version !== 3) {
     return null;
   }
 
-  const { stage, teams, nextTeamNumber, questionSet, roundCount, currentRound, round, playedQuestionIndexes, startedTeamIds } =
-    value;
+  const {
+    stage,
+    teams,
+    nextTeamNumber,
+    questionSet,
+    roundCount,
+    currentRound,
+    round,
+    playedQuestionIndexes,
+    startedTeamIds,
+    spinCount,
+  } = value;
 
   const isValid =
     isStage(stage) &&
@@ -79,14 +102,15 @@ export const parseGameState = (value: unknown): GameState | null => {
     isRound(round) &&
     (round === null || round.questionIndex < questionSet.questions.length) &&
     isCountList(playedQuestionIndexes) &&
-    isStringList(startedTeamIds);
+    isStringList(startedTeamIds) &&
+    isCount(spinCount);
 
   if (!isValid) {
     return null;
   }
 
   return {
-    version: 2,
+    version: 3,
     stage,
     teams,
     nextTeamNumber,
@@ -96,5 +120,6 @@ export const parseGameState = (value: unknown): GameState | null => {
     round,
     playedQuestionIndexes,
     startedTeamIds,
+    spinCount,
   };
 };

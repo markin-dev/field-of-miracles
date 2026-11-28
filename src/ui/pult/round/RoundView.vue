@@ -45,6 +45,13 @@
     </section>
 
     <section v-else class="round-view__block">
+      <div class="round-view__wheel">
+        <button class="round-view__spin" type="button" :disabled="isSpinning" @click="spinWheel">Крутить барабан</button>
+
+        <p v-if="isSpinning" class="round-view__sector round-view__sector--spinning">Барабан крутится…</p>
+        <p v-else-if="sectorLabel !== ''" class="round-view__sector">Выпало: {{ sectorLabel }}</p>
+      </div>
+
       <PultAlphabet :named-letters="round.namedLetters" @letter="nameLetter" />
 
       <div class="round-view__actions">
@@ -72,8 +79,12 @@ import { getWordCells } from '@/game/round/getWordCells';
 import type { GameAction, GameState } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import { useLetterKeys } from '@/ui/composables/useLetterKeys';
+import { useSpaceKey } from '@/ui/composables/useSpaceKey';
+import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import NewGameButton from '@/ui/pult/NewGameButton.vue';
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
+import { createSpinRandom } from '@/ui/shared/createSpinRandom';
+import { getSpinLabel } from '@/ui/shared/sectorView';
 import WordCells from '@/ui/shared/WordCells.vue';
 import PultAlphabet from './PultAlphabet.vue';
 
@@ -116,6 +127,18 @@ const outcomeText = computed(() => {
   return `Отгадала команда «${winner?.name ?? ''}»`;
 });
 
+const wheel = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
+const isSpinning = computed(() => wheel.phase.value === 'spinning');
+
+// Сектор показывается после остановки — одновременно с табло
+const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
+
+const spinWheel = (): void => {
+  if (!isSpinning.value && !isRoundOver.value) {
+    props.dispatch({ type: 'spinWheel', random: createSpinRandom() });
+  }
+};
+
 const nameLetter = (letter: string): void => {
   isGuessing.value = false;
   props.dispatch({ type: 'nameLetter', letter });
@@ -142,8 +165,22 @@ const letterKeys = useLetterKeys({
   isPaused: () => props.isKeyboardPaused || isRoundOver.value,
 });
 
-onMounted(letterKeys.init);
-onBeforeUnmount(letterKeys.destroy);
+const spaceKey = useSpaceKey({
+  onSpace: spinWheel,
+  isPaused: () => props.isKeyboardPaused || isRoundOver.value || isSpinning.value,
+});
+
+onMounted(() => {
+  wheel.init();
+  letterKeys.init();
+  spaceKey.init();
+});
+
+onBeforeUnmount(() => {
+  wheel.destroy();
+  letterKeys.destroy();
+  spaceKey.destroy();
+});
 </script>
 
 <style scoped>
@@ -224,6 +261,41 @@ onBeforeUnmount(letterKeys.destroy);
   font-size: 24px;
   font-weight: 700;
   color: #ffd75e;
+}
+
+.round-view__wheel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.round-view__spin {
+  padding: 14px 24px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1200;
+  cursor: pointer;
+  background: #ffd75e;
+  border: none;
+  border-radius: 12px;
+}
+
+.round-view__spin:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.round-view__sector {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffd75e;
+}
+
+.round-view__sector--spinning {
+  color: #8fa3d6;
 }
 
 .round-view__actions {

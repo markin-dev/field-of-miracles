@@ -9,6 +9,7 @@ const FAKE_ROUND: RoundState = {
   eliminatedTeamIds: [],
   namedLetters: [],
   outcome: null,
+  lastSpin: null,
 };
 
 const FAKE_STATE: GameState = {
@@ -26,6 +27,17 @@ const FAKE_STATE: GameState = {
   round: FAKE_ROUND,
   playedQuestionIndexes: [0],
   startedTeamIds: ['team-1'],
+};
+
+// Псевдослучайные числа 0…1 (генератор Парка — Миллера) — повторяемо, без случайности в тестах
+const createRolls = (count: number): number[] => {
+  const generator = { seed: 12345 };
+
+  return Array.from({ length: count }, () => {
+    generator.seed = (generator.seed * 48271) % 2147483647;
+
+    return generator.seed / 2147483647;
+  });
 };
 
 const withRound = (changes: Partial<RoundState>): GameState => ({ ...FAKE_STATE, round: { ...FAKE_ROUND, ...changes } });
@@ -122,12 +134,40 @@ describe('applyRoundAction', () => {
     });
   });
 
+  describe('spinWheel', () => {
+    it('Should remember spin with next id', () => {
+      const state = applyRoundAction(
+        { ...FAKE_STATE, spinCount: 7 },
+        { type: 'spinWheel', random: { sectorRoll: 0.5, offsetRoll: 0.3, turnsRoll: 0.9 } },
+      );
+
+      expect([state.spinCount, state.round?.lastSpin]).toEqual([
+        8,
+        { id: 8, sectorIndex: 9, offsetRoll: 0.3, turnsRoll: 0.9 },
+      ]);
+    });
+
+    it('Should pick every sector about equally often', () => {
+      const counts = createRolls(18000).reduce<number[]>((result, roll) => {
+        const sectorIndex = applyRoundAction(FAKE_STATE, {
+          type: 'spinWheel',
+          random: { sectorRoll: roll, offsetRoll: 0, turnsRoll: 0 },
+        }).round?.lastSpin?.sectorIndex;
+
+        return result.map((count, index) => (index === sectorIndex ? count + 1 : count));
+      }, Array.from({ length: 18 }, () => 0));
+
+      expect(counts.every((count) => count >= 900 && count <= 1100)).toBe(true);
+    });
+  });
+
   describe('finished round', () => {
     it.each([
       [{ type: 'nameLetter', letter: 'Л' }],
       [{ type: 'passTurn' }],
       [{ type: 'guessWord', isCorrect: true }],
       [{ type: 'revealWord' }],
+      [{ type: 'spinWheel', random: { sectorRoll: 0, offsetRoll: 0, turnsRoll: 0 } }],
     ] satisfies [Parameters<typeof applyRoundAction>[1]][])('Should ignore %o', (action) => {
       const state = withRound({ outcome: { kind: 'noWinner' } });
 

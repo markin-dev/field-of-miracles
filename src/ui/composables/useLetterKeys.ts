@@ -1,5 +1,6 @@
 import { ALPHABET } from '@/game/round/alphabet';
 import { normalizeLetter } from '@/game/round/normalizeLetter';
+import { isTypingTarget } from '@/ui/shared/isTypingTarget';
 
 type UseLetterKeysParams = {
   onLetter: (letter: string) => void;
@@ -11,11 +12,6 @@ type UseLetterKeys = {
   init: () => void;
   destroy: () => void;
 };
-
-const isTypingTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLInputElement ||
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLElement && target.isContentEditable);
 
 export const useLetterKeys = ({ onLetter, isPaused }: UseLetterKeysParams): UseLetterKeys => {
   const handleKeydown = (event: KeyboardEvent): void => {

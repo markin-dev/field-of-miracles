@@ -2,7 +2,11 @@
   <div v-if="round !== null && question !== null" class="board-round">
     <header class="board-round__header">
       <BoardTitle is-compact />
-      <p class="board-round__number">Раунд {{ state.currentRound }} из {{ state.roundCount }}</p>
+      <div class="board-round__status">
+        <p class="board-round__number">Раунд {{ state.currentRound }} из {{ state.roundCount }}</p>
+        <!-- Пока барабан крутится, сектор не подписан — иначе итог виден раньше остановки -->
+        <p v-if="sectorLabel !== '' && phase === 'hidden'" class="board-round__sector">Сектор: {{ sectorLabel }}</p>
+      </div>
     </header>
 
     <div class="board-round__message">
@@ -22,17 +26,27 @@
     />
 
     <BoardAlphabet :named-letters="round.namedLetters" />
+
+    <BoardWheel
+      :phase="phase"
+      :rotation="rotation"
+      :is-animated="isAnimated"
+      :sector-index="round.lastSpin?.sectorIndex ?? -1"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
+import { useWheelSpin } from '@/ui/composables/useWheelSpin';
+import { getSpinLabel } from '@/ui/shared/sectorView';
 import WordCells from '@/ui/shared/WordCells.vue';
 import BoardAlphabet from './BoardAlphabet.vue';
 import BoardTeamStrip from './BoardTeamStrip.vue';
 import BoardTitle from './BoardTitle.vue';
+import BoardWheel from './BoardWheel.vue';
 import { getWordLayout } from './getWordLayout';
 
 // Зона слова в пикселях сцены — см. «Раскладка табло» в specs/003-word-board/plan.md
@@ -68,6 +82,10 @@ const layout = computed(() =>
   }),
 );
 
+const { phase, rotation, isAnimated, init, destroy } = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
+
+const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
+
 const outcomeText = computed(() => {
   const outcome = round.value?.outcome;
 
@@ -79,10 +97,14 @@ const outcomeText = computed(() => {
 
   return `Отгадала команда «${winner?.name ?? ''}»!`;
 });
+
+onMounted(init);
+onBeforeUnmount(destroy);
 </script>
 
 <style scoped>
 .board-round {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -99,11 +121,22 @@ const outcomeText = computed(() => {
   padding: 0 40px 0 20px;
 }
 
+.board-round__status {
+  text-align: right;
+}
+
 .board-round__number {
   margin: 12px 0 0;
   font-size: 64px;
   font-weight: 700;
   color: #f4f6fb;
+}
+
+.board-round__sector {
+  margin: 4px 0 0;
+  font-size: 54px;
+  font-weight: 700;
+  color: #ffd75e;
 }
 
 .board-round__message {

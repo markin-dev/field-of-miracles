@@ -34,7 +34,14 @@ describe('startRound', () => {
   it('Should start round with clean state', () => {
     const { round } = startRound({ state: FAKE_STATE, random: { questionRoll: 0, teamRoll: 0 } });
 
-    expect(round).toEqual({ questionIndex: 0, currentTeamId: 'team-1', eliminatedTeamIds: [], namedLetters: [], outcome: null });
+    expect(round).toEqual({
+      questionIndex: 0,
+      currentTeamId: 'team-1',
+      eliminatedTeamIds: [],
+      namedLetters: [],
+      outcome: null,
+      lastSpin: null,
+    });
   });
 
   it('Should play every question once in 5 rounds', () => {

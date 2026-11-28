@@ -1,10 +1,15 @@
-import type { GameAction, GameState, RoundState } from '@/game/types';
+import type { GameAction, GameState, RoundState, SpinRandom } from '@/game/types';
+import { WHEEL_SECTORS } from '@/game/wheel';
 import { ALPHABET } from './alphabet';
 import { getNextTeamId } from './getNextTeamId';
 import { isWordOpened } from './isWordOpened';
 import { normalizeLetter } from './normalizeLetter';
+import { pickIndex } from './pickIndex';
 
-export type RoundAction = Extract<GameAction, { type: 'nameLetter' | 'passTurn' | 'guessWord' | 'revealWord' }>;
+export type RoundAction = Extract<
+  GameAction,
+  { type: 'nameLetter' | 'passTurn' | 'guessWord' | 'revealWord' | 'spinWheel' }
+>;
 
 type RoundStepParams = {
   state: GameState;
@@ -66,6 +71,25 @@ const guessWord = (step: RoundStepParams, isCorrect: boolean): GameState => {
     : updateRound(step, { eliminatedTeamIds, currentTeamId: nextTeamId });
 };
 
+// Действие сектора — шаг 005; здесь только результат вращения, одинаковый для пульта и табло
+const spinWheel = ({ state, round }: RoundStepParams, random: SpinRandom): GameState => {
+  const id = state.spinCount + 1;
+
+  return {
+    ...state,
+    spinCount: id,
+    round: {
+      ...round,
+      lastSpin: {
+        id,
+        sectorIndex: pickIndex({ roll: random.sectorRoll, length: WHEEL_SECTORS.length }),
+        offsetRoll: random.offsetRoll,
+        turnsRoll: random.turnsRoll,
+      },
+    },
+  };
+};
+
 export const applyRoundAction = (state: GameState, action: RoundAction): GameState => {
   const { round } = state;
 
@@ -84,5 +108,7 @@ export const applyRoundAction = (state: GameState, action: RoundAction): GameSta
       return guessWord(step, action.isCorrect);
     case 'revealWord':
       return updateRound(step, { outcome: { kind: 'noWinner' } });
+    case 'spinWheel':
+      return spinWheel(step, action.random);
   }
 };

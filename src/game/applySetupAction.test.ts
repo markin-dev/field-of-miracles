@@ -120,6 +120,7 @@ describe('applySetupAction', () => {
         eliminatedTeamIds: [],
         namedLetters: [],
         outcome: null,
+        lastSpin: null,
       });
     });
 
