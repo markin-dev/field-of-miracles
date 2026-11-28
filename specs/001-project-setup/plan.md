@@ -1,6 +1,6 @@
 # 001: План реализации
 
-- **Статус:** Draft <!-- Draft | Approved -->
+- **Статус:** Approved <!-- Draft | Approved -->
 - **Спека:** [spec.md](./spec.md)
 
 ## Подход

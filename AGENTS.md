@@ -27,7 +27,14 @@ ESLint и Prettier не используем: весь код пишет ИИ, �
 
 ## Команды
 
-_Заполняется в шаге 001._
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | dev-сервер с горячей перезагрузкой: пульт — http://localhost:5173, табло — http://localhost:5173/#/board |
+| `npm test` | все тесты, включая архитектурный `src/architecture.test.ts` |
+| `npm run test:watch` | тесты в режиме наблюдения |
+| `npm run typecheck` | проверка типов (`vue-tsc`) |
+| `npm run build` | production-сборка в `dist/` |
+| `npm run preview` | предпросмотр сборки |
 
 Перед тем как считать задачу готовой: `npm test` и `npm run typecheck` должны быть зелёными.
 
