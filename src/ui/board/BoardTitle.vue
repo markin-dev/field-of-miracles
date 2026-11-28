@@ -1,5 +1,5 @@
 <template>
-  <div class="board-title">
+  <div class="board-title" :class="{ 'board-title--compact': isCompact }">
     <h1 class="board-title__name">{{ GAME_TITLE }}</h1>
 
     <div class="board-title__plaque">
@@ -12,6 +12,16 @@
 
 <script setup lang="ts">
 import { GAME_EDITION, GAME_TITLE } from '@/ui/shared/branding';
+
+withDefaults(
+  defineProps<{
+    // Во время раунда — маленькое название в углу (спека 003, Q3)
+    isCompact?: boolean;
+  }>(),
+  {
+    isCompact: false,
+  },
+);
 </script>
 
 <style scoped>
@@ -71,5 +81,35 @@ import { GAME_EDITION, GAME_TITLE } from '@/ui/shared/branding';
 
 .board-title__nail--right {
   right: 20px;
+}
+.board-title--compact .board-title__name {
+  font-size: 88px;
+  letter-spacing: 1px;
+  text-shadow:
+    0 4px 0 #b8860b,
+    0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Табличка остаётся не мельче 54 px — самый мелкий текст табло (docs/product.md) */
+.board-title--compact .board-title__plaque {
+  right: -40px;
+  bottom: -52px;
+  padding: 6px 40px;
+  font-size: 54px;
+  border-width: 3px;
+}
+
+.board-title--compact .board-title__nail {
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+}
+
+.board-title--compact .board-title__nail--left {
+  left: 12px;
+}
+
+.board-title--compact .board-title__nail--right {
+  right: 12px;
 }
 </style>

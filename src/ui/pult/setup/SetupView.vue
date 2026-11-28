@@ -45,7 +45,12 @@
     </section>
 
     <section class="setup-view__block">
-      <button class="setup-view__start" type="button" :disabled="problems.length > 0" @click="dispatch({ type: 'startGame' })">
+      <button
+        class="setup-view__start"
+        type="button"
+        :disabled="problems.length > 0"
+        @click="dispatch({ type: 'startGame', random: createRoundRandom() })"
+      >
         Начать игру
       </button>
 
@@ -62,6 +67,7 @@ import { getStartGameProblems } from '@/game/getStartGameProblems';
 import { getTeamNameError } from '@/game/getTeamNameError';
 import type { GameAction, GameState, Team } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
+import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { pluralize } from '@/ui/shared/pluralize';
 import QuestionsPanel from './QuestionsPanel.vue';
 import TeamList from './TeamList.vue';

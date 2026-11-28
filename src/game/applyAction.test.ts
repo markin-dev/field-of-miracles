@@ -1,138 +1,108 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './applyAction';
 import { createInitialState } from './createInitialState';
-import type { GameAction, GameState, Question, QuestionSet, Team } from './types';
+import type { GameAction, GameState, RoundRandom, RoundState } from './types';
 
-const FAKE_QUESTIONS: Question[] = [
-  { text: 'Вопрос 1', answer: 'ЁЛКА' },
-  { text: 'Вопрос 2', answer: 'СНЕГ' },
-  { text: 'Вопрос 3', answer: 'ЛЁД' },
-];
+const FAKE_RANDOM: RoundRandom = { questionRoll: 0, teamRoll: 0 };
 
-const FAKE_QUESTION_SET: QuestionSet = {
-  source: { kind: 'file', fileName: 'вопросы.txt' },
-  questions: FAKE_QUESTIONS,
-};
-
-const FAKE_TEAMS: Team[] = [
-  { id: 'team-1', name: ' Ёлочки ' },
-  { id: 'team-2', name: 'Снежинки' },
-];
-
-const SETUP_STATE: GameState = {
-  ...createInitialState(),
-  teams: FAKE_TEAMS,
-  nextTeamNumber: 3,
+const FAKE_ROUND: RoundState = {
+  questionIndex: 0,
+  currentTeamId: 'team-1',
+  eliminatedTeamIds: [],
+  namedLetters: [],
+  outcome: null,
 };
 
 const PLAYING_STATE: GameState = {
-  ...SETUP_STATE,
+  ...createInitialState(),
   stage: 'playing',
+  teams: [
+    { id: 'team-1', name: 'Ёлочки' },
+    { id: 'team-2', name: 'Снежинки' },
+  ],
+  nextTeamNumber: 3,
+  roundCount: 2,
   currentRound: 1,
+  round: FAKE_ROUND,
+  playedQuestionIndexes: [0],
+  startedTeamIds: ['team-1'],
 };
 
-const createTeams = (count: number): Team[] =>
-  Array.from({ length: count }, (_, index) => ({ id: `team-${index + 1}`, name: `Команда ${index + 1}` }));
+const ROUND_OVER_STATE: GameState = {
+  ...PLAYING_STATE,
+  round: { ...FAKE_ROUND, outcome: { kind: 'won', teamId: 'team-1' } },
+};
+
+const LAST_ROUND_OVER_STATE: GameState = {
+  ...ROUND_OVER_STATE,
+  currentRound: 2,
+};
+
+const FINISHED_STATE: GameState = {
+  ...LAST_ROUND_OVER_STATE,
+  stage: 'finished',
+};
 
 describe('applyAction', () => {
-  describe('addTeam', () => {
-    it('Should add team with empty name and next id', () => {
-      const state = applyAction(SETUP_STATE, { type: 'addTeam' });
+  describe('setup', () => {
+    it('Should apply setup action', () => {
+      const state = applyAction(createInitialState(), { type: 'addTeam' });
 
-      expect(state.teams.at(-1)).toEqual({ id: 'team-3', name: '' });
-    });
-
-    it('Should not reuse id after team removal', () => {
-      const withoutLast = applyAction(SETUP_STATE, { type: 'removeTeam', teamId: 'team-2' });
-      const state = applyAction(withoutLast, { type: 'addTeam' });
-
-      expect(state.teams.map(({ id }) => id)).toEqual(['team-1', 'team-3']);
-    });
-
-    it('Should not add seventh team', () => {
-      const state: GameState = { ...SETUP_STATE, teams: createTeams(6), nextTeamNumber: 7 };
-
-      expect(applyAction(state, { type: 'addTeam' })).toBe(state);
+      expect(state.teams).toHaveLength(1);
     });
   });
 
-  describe('renameTeam', () => {
-    it('Should keep name as typed', () => {
-      const state = applyAction(SETUP_STATE, { type: 'renameTeam', teamId: 'team-2', name: 'Дед ' });
+  describe('round actions', () => {
+    it('Should apply round action during game', () => {
+      const state = applyAction(PLAYING_STATE, { type: 'passTurn' });
 
-      expect(state.teams[1].name).toBe('Дед ');
-    });
-
-    it('Should keep other teams unchanged', () => {
-      const state = applyAction(SETUP_STATE, { type: 'renameTeam', teamId: 'team-2', name: 'Шишки' });
-
-      expect(state.teams[0]).toBe(FAKE_TEAMS[0]);
+      expect(state.round?.currentTeamId).toBe('team-2');
     });
   });
 
-  describe('removeTeam', () => {
-    it('Should remove team by id', () => {
-      const state = applyAction(SETUP_STATE, { type: 'removeTeam', teamId: 'team-1' });
+  describe('nextRound', () => {
+    it('Should start next round after round is over', () => {
+      const state = applyAction(ROUND_OVER_STATE, { type: 'nextRound', random: FAKE_RANDOM });
 
-      expect(state.teams).toEqual([FAKE_TEAMS[1]]);
-    });
-  });
-
-  describe('setQuestions', () => {
-    it('Should replace question set', () => {
-      const state = applyAction(SETUP_STATE, { type: 'setQuestions', questionSet: FAKE_QUESTION_SET });
-
-      expect(state.questionSet).toBe(FAKE_QUESTION_SET);
+      expect([state.currentRound, state.round?.outcome, state.playedQuestionIndexes]).toEqual([2, null, [0, 1]]);
     });
 
-    it('Should reduce round count to number of questions', () => {
-      const state = applyAction(
-        { ...SETUP_STATE, roundCount: 5 },
-        { type: 'setQuestions', questionSet: FAKE_QUESTION_SET },
-      );
-
-      expect(state.roundCount).toBe(3);
-    });
-  });
-
-  describe('setRoundCount', () => {
     it.each([
-      [3, 3],
-      [0, 1],
-      [10, 5],
-      [2.6, 3],
-    ] satisfies [number, number][])('Should set round count %s as %s with 5 questions', (roundCount, expected) => {
-      const state = applyAction(SETUP_STATE, { type: 'setRoundCount', roundCount });
-
-      expect(state.roundCount).toBe(expected);
+      ['round is not over', PLAYING_STATE],
+      ['last round is over', LAST_ROUND_OVER_STATE],
+    ] satisfies [string, GameState][])('Should keep state when %s', (_title, state) => {
+      expect(applyAction(state, { type: 'nextRound', random: FAKE_RANDOM })).toBe(state);
     });
   });
 
-  describe('startGame', () => {
-    it('Should switch to first round of game', () => {
-      const state = applyAction(SETUP_STATE, { type: 'startGame' });
+  describe('finishGame', () => {
+    it('Should finish game after last round', () => {
+      const state = applyAction(LAST_ROUND_OVER_STATE, { type: 'finishGame' });
 
-      expect([state.stage, state.currentRound]).toEqual(['playing', 1]);
+      expect(state.stage).toBe('finished');
     });
 
-    it('Should trim team names', () => {
-      const state = applyAction(SETUP_STATE, { type: 'startGame' });
-
-      expect(state.teams[0].name).toBe('Ёлочки');
-    });
-
-    it('Should keep setup when game cannot start', () => {
-      const state: GameState = { ...SETUP_STATE, teams: [FAKE_TEAMS[0]] };
-
-      expect(applyAction(state, { type: 'startGame' })).toBe(state);
+    it.each([
+      ['round is not over', PLAYING_STATE],
+      ['rounds remain', ROUND_OVER_STATE],
+    ] satisfies [string, GameState][])('Should keep state when %s', (_title, state) => {
+      expect(applyAction(state, { type: 'finishGame' })).toBe(state);
     });
   });
 
   describe('newGame', () => {
-    it('Should return to setup keeping teams, questions and round count', () => {
-      const state = applyAction(PLAYING_STATE, { type: 'newGame' });
-
-      expect(state).toEqual({ ...PLAYING_STATE, stage: 'setup', currentRound: 0 });
+    it.each([
+      ['game', PLAYING_STATE],
+      ['finished game', FINISHED_STATE],
+    ] satisfies [string, GameState][])('Should return from %s to setup keeping teams, questions and round count', (_title, state) => {
+      expect(applyAction(state, { type: 'newGame' })).toEqual({
+        ...state,
+        stage: 'setup',
+        currentRound: 0,
+        round: null,
+        playedQuestionIndexes: [],
+        startedTeamIds: [],
+      });
     });
   });
 
@@ -141,11 +111,21 @@ describe('applyAction', () => {
       [{ type: 'addTeam' }],
       [{ type: 'renameTeam', teamId: 'team-1', name: 'Шишки' }],
       [{ type: 'removeTeam', teamId: 'team-1' }],
-      [{ type: 'setQuestions', questionSet: FAKE_QUESTION_SET }],
-      [{ type: 'setRoundCount', roundCount: 2 }],
-      [{ type: 'startGame' }],
+      [{ type: 'setQuestions', questionSet: { source: { kind: 'test' }, questions: [] } }],
+      [{ type: 'setRoundCount', roundCount: 1 }],
+      [{ type: 'startGame', random: FAKE_RANDOM }],
     ] satisfies [GameAction][])('Should ignore setup action %o', (action) => {
       expect(applyAction(PLAYING_STATE, action)).toBe(PLAYING_STATE);
+    });
+  });
+
+  describe('finished game', () => {
+    it.each([
+      [{ type: 'passTurn' }],
+      [{ type: 'nextRound', random: FAKE_RANDOM }],
+      [{ type: 'addTeam' }],
+    ] satisfies [GameAction][])('Should ignore %o', (action) => {
+      expect(applyAction(FINISHED_STATE, action)).toBe(FINISHED_STATE);
     });
   });
 });

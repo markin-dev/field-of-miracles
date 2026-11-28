@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from './config';
-import type { GameStage, GameState, Question, QuestionSet, QuestionSource, Team } from './types';
+import type { GameStage, GameState, Question, QuestionSet, QuestionSource, RoundOutcome, RoundState, Team } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -25,18 +25,48 @@ const isQuestionSet = (value: unknown): value is QuestionSet => {
   return isQuestionSource(source) && Array.isArray(questions) && questions.every(isQuestion);
 };
 
-const isStage = (value: unknown): value is GameStage => value === 'setup' || value === 'playing';
+const isStage = (value: unknown): value is GameStage => value === 'setup' || value === 'playing' || value === 'finished';
+
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+const isCountList = (value: unknown): value is number[] => Array.isArray(value) && value.every(isCount);
+
+const isOutcome = (value: unknown): value is RoundOutcome | null =>
+  value === null ||
+  (isRecord(value) && (value.kind === 'noWinner' || (value.kind === 'won' && typeof value.teamId === 'string')));
+
+const isRound = (value: unknown): value is RoundState | null => {
+  if (value === null) {
+    return true;
+  }
+
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome } = value;
+
+  return (
+    isCount(questionIndex) &&
+    typeof currentTeamId === 'string' &&
+    isStringList(eliminatedTeamIds) &&
+    isStringList(namedLetters) &&
+    isOutcome(outcome)
+  );
+};
 
 const isTeamList = (value: unknown): value is Team[] =>
   Array.isArray(value) && value.length <= GAME_CONFIG.maxTeams && value.every(isTeam);
 
 // Сохранение могло испортиться или остаться от старой версии — тогда игра начинается с чистой подготовки
 export const parseGameState = (value: unknown): GameState | null => {
-  if (!isRecord(value) || value.version !== 1) {
+  if (!isRecord(value) || value.version !== 2) {
     return null;
   }
 
-  const { stage, teams, nextTeamNumber, questionSet, roundCount, currentRound } = value;
+  const { stage, teams, nextTeamNumber, questionSet, roundCount, currentRound, round, playedQuestionIndexes, startedTeamIds } =
+    value;
 
   const isValid =
     isStage(stage) &&
@@ -45,11 +75,26 @@ export const parseGameState = (value: unknown): GameState | null => {
     isQuestionSet(questionSet) &&
     isCount(roundCount) &&
     roundCount <= questionSet.questions.length &&
-    isCount(currentRound);
+    isCount(currentRound) &&
+    isRound(round) &&
+    (round === null || round.questionIndex < questionSet.questions.length) &&
+    isCountList(playedQuestionIndexes) &&
+    isStringList(startedTeamIds);
 
   if (!isValid) {
     return null;
   }
 
-  return { version: 1, stage, teams, nextTeamNumber, questionSet, roundCount, currentRound };
+  return {
+    version: 2,
+    stage,
+    teams,
+    nextTeamNumber,
+    questionSet,
+    roundCount,
+    currentRound,
+    round,
+    playedQuestionIndexes,
+    startedTeamIds,
+  };
 };

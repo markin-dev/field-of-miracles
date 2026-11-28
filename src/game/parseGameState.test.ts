@@ -14,6 +14,15 @@ const FAKE_STATE: GameState = {
   questionSet: { source: { kind: 'file', fileName: 'вопросы.txt' }, questions: [{ text: 'Вопрос', answer: 'ЁЛКА' }] },
   roundCount: 1,
   currentRound: 1,
+  round: {
+    questionIndex: 0,
+    currentTeamId: 'team-2',
+    eliminatedTeamIds: ['team-1'],
+    namedLetters: ['Л', 'Е'],
+    outcome: { kind: 'won', teamId: 'team-2' },
+  },
+  playedQuestionIndexes: [0],
+  startedTeamIds: ['team-2'],
 };
 
 describe('parseGameState', () => {
@@ -25,7 +34,7 @@ describe('parseGameState', () => {
     ['nothing saved', null],
     ['string', 'испорчено'],
     ['array', []],
-    ['other version', { ...FAKE_STATE, version: 2 }],
+    ['state of step 002', { ...FAKE_STATE, version: 1 }],
     ['unknown stage', { ...FAKE_STATE, stage: 'final' }],
     ['team without name', { ...FAKE_STATE, teams: [{ id: 'team-1' }] }],
     ['seven teams', { ...FAKE_STATE, teams: Array.from({ length: 7 }, (_, index) => ({ id: `t${index}`, name: 'А' })) }],
@@ -34,6 +43,10 @@ describe('parseGameState', () => {
     ['question without answer', { ...FAKE_STATE, questionSet: { source: { kind: 'test' }, questions: [{ text: 'В' }] } }],
     ['more rounds than questions', { ...FAKE_STATE, roundCount: 2 }],
     ['fractional round', { ...FAKE_STATE, currentRound: 1.5 }],
+    ['round with unknown question', { ...FAKE_STATE, round: { ...FAKE_STATE.round, questionIndex: 5 } }],
+    ['round with unknown outcome', { ...FAKE_STATE, round: { ...FAKE_STATE.round, outcome: { kind: 'draw' } } }],
+    ['named letters of wrong type', { ...FAKE_STATE, round: { ...FAKE_STATE.round, namedLetters: [1] } }],
+    ['no played questions list', { ...FAKE_STATE, playedQuestionIndexes: undefined }],
   ] satisfies [string, unknown][])('Should return null for %s', (_title, value) => {
     expect(parseGameState(value)).toBeNull();
   });

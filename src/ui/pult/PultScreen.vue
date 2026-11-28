@@ -6,7 +6,16 @@
     </header>
 
     <SetupView v-if="state.stage === 'setup'" :state="state" :dispatch="dispatch" :ask="ask" />
-    <GameView v-else :state="state" :dispatch="dispatch" :ask="ask" />
+
+    <RoundView
+      v-else-if="state.stage === 'playing'"
+      :state="state"
+      :dispatch="dispatch"
+      :ask="ask"
+      :is-keyboard-paused="request !== null"
+    />
+
+    <FinishedView v-else :dispatch="dispatch" :ask="ask" />
 
     <ConfirmDialog v-if="request !== null" :request="request" @confirm="confirm" @cancel="cancel" />
   </main>
@@ -19,7 +28,8 @@ import { useConfirm } from '@/ui/composables/useConfirm';
 import { useGame } from '@/ui/composables/useGame';
 import { BOARD_HASH } from '@/ui/shared/getScreen';
 import ConfirmDialog from './ConfirmDialog.vue';
-import GameView from './game/GameView.vue';
+import FinishedView from './finished/FinishedView.vue';
+import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
 
 const { state, dispatch, init, destroy } = useGame();
@@ -42,7 +52,7 @@ onBeforeUnmount(destroy);
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  max-width: 760px;
+  max-width: 1000px;
   margin-bottom: 24px;
 }
 
