@@ -136,9 +136,12 @@ const props = withDefaults(
     dispatch: (action: GameAction) => void;
     ask: (request: ConfirmRequest) => Promise<boolean>;
     isKeyboardPaused?: boolean;
+    // Ускорение барабана админской панели — то же, что на табло (спека 007, FR-6)
+    wheelSpeed?: number;
   }>(),
   {
     isKeyboardPaused: false,
+    wheelSpeed: 1,
   },
 );
 
@@ -146,7 +149,7 @@ const isGuessing = ref(false);
 
 // Действия — по настоящему состоянию; очки и подсказка до остановки барабана — как до вращения (спека 005, FR-18)
 const round = computed(() => props.state.round);
-const wheel = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
+const wheel = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null, getSpeed: () => props.wheelSpeed });
 const isSpinning = computed(() => wheel.phase.value === 'spinning');
 const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => isSpinning.value });
 const shownState = revealed.revealedState;

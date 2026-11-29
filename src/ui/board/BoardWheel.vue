@@ -59,7 +59,6 @@ import { computed } from 'vue';
 import { WHEEL_SECTORS } from '@/game/wheel';
 import type { WheelPhase } from '@/ui/composables/useWheelSpin';
 import { getSectorColors, getSectorLabel } from '@/ui/shared/sectorView';
-import { SPIN_DURATION_MS } from '@/ui/shared/wheelTiming';
 
 // В единицах viewBox (барабан 1000, на сцене — 960 px)
 const RADIUS = 490;
@@ -89,11 +88,14 @@ const RIM_BULBS = Array.from({ length: RIM_BULB_COUNT }, (_, index) => {
 
 const props = withDefaults(
   defineProps<{
-    phase?: WheelPhase;
+    // static — барабан неподвижно по кнопке админской панели, без надписи результата (спека 007, FR-4)
+    phase?: WheelPhase | 'static';
     rotation: number;
     isAnimated?: boolean;
     // Сектор последнего вращения — для крупной надписи после остановки
     sectorIndex?: number;
+    // С ускорением админской панели вращение короче (спека 007, FR-6)
+    spinDurationMs: number;
   }>(),
   {
     phase: 'hidden',
@@ -132,7 +134,7 @@ const resultLabel = computed(() => {
 
 const discStyle = computed(() => ({
   transform: `rotate(${props.rotation}deg)`,
-  transitionDuration: props.isAnimated ? `${SPIN_DURATION_MS}ms` : '0ms',
+  transitionDuration: props.isAnimated ? `${props.spinDurationMs}ms` : '0ms',
 }));
 </script>
 

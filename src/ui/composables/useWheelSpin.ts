@@ -11,15 +11,24 @@ type UseWheelSpin = {
   rotation: Ref<number>;
   // false — угол ставится мгновенно: первый показ и перезагрузка не повторяют анимацию (спека 004, FR-13)
   isAnimated: Ref<boolean>;
+  // Длительность текущего вращения: с ускорением админской панели — короче (спека 007, FR-6)
+  spinDurationMs: Ref<number>;
   init: () => void;
   destroy: () => void;
 };
 
 // «Барабан крутится» — состояние экрана, а не игры: в правилах нет времени (specs/004-wheel/plan.md)
-export const useWheelSpin = ({ getSpin }: { getSpin: () => Spin | null }): UseWheelSpin => {
+type UseWheelSpinParams = {
+  getSpin: () => Spin | null;
+  // 1 — обычная скорость; больше — быстрее
+  getSpeed?: () => number;
+};
+
+export const useWheelSpin = ({ getSpin, getSpeed = () => 1 }: UseWheelSpinParams): UseWheelSpin => {
   const phase = ref<WheelPhase>('hidden');
   const rotation = ref(0);
   const isAnimated = ref(false);
+  const spinDurationMs = ref(SPIN_DURATION_MS);
   const tracker: { lastSpinId: number | null; timerIds: ReturnType<typeof setTimeout>[]; stopWatch: (() => void) | null } = {
     lastSpinId: null,
     timerIds: [],
@@ -41,7 +50,11 @@ export const useWheelSpin = ({ getSpin }: { getSpin: () => Spin | null }): UseWh
   };
 
   const startSpin = (spin: Spin): void => {
+    const speed = getSpeed();
+    const resultDurationMs = RESULT_DURATION_MS / speed;
+
     clearTimers();
+    spinDurationMs.value = SPIN_DURATION_MS / speed;
     isAnimated.value = true;
     phase.value = 'spinning';
 
@@ -50,10 +63,10 @@ export const useWheelSpin = ({ getSpin }: { getSpin: () => Spin | null }): UseWh
     tracker.timerIds = [
       setTimeout(() => {
         phase.value = 'result';
-      }, SPIN_DURATION_MS),
+      }, spinDurationMs.value),
       setTimeout(() => {
         phase.value = 'hidden';
-      }, SPIN_DURATION_MS + RESULT_DURATION_MS),
+      }, spinDurationMs.value + resultDurationMs),
     ];
   };
 
@@ -90,5 +103,5 @@ export const useWheelSpin = ({ getSpin }: { getSpin: () => Spin | null }): UseWh
     clearTimers();
   };
 
-  return { phase, rotation, isAnimated, init, destroy };
+  return { phase, rotation, isAnimated, spinDurationMs, init, destroy };
 };

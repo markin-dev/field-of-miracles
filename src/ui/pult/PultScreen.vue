@@ -23,6 +23,17 @@
       </div>
     </header>
 
+    <!-- Админская панель — только по метке ?debug (спека 007) -->
+    <DebugPanel
+      v-if="isDebug"
+      class="pult-screen__debug"
+      :state="state"
+      :dispatch="dispatch"
+      :ask="ask"
+      :settings="debugSettings.settings.value"
+      :update="debugSettings.update"
+    />
+
     <SetupView v-if="state.stage === 'setup'" :state="state" :dispatch="dispatch" :ask="ask" />
 
     <RoundView
@@ -31,6 +42,7 @@
       :dispatch="dispatch"
       :ask="ask"
       :is-keyboard-paused="request !== null"
+      :wheel-speed="debugSettings.settings.value.isFast ? DEBUG_SPEED : 1"
     />
 
     <FinishedView v-else :dispatch="dispatch" :ask="ask" />
@@ -43,11 +55,14 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 import { openBoardWindow } from '@/platform/screen/openBoardWindow';
 import { useConfirm } from '@/ui/composables/useConfirm';
+import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
 import { useGame } from '@/ui/composables/useGame';
 import { useUndoKey } from '@/ui/composables/useUndoKey';
 import Garland from '@/ui/shared/Garland.vue';
 import { BOARD_HASH } from '@/ui/shared/getScreen';
+import { isDebugMode } from '@/ui/shared/isDebugMode';
 import ConfirmDialog from './ConfirmDialog.vue';
+import DebugPanel from './debug/DebugPanel.vue';
 import FinishedView from './finished/FinishedView.vue';
 import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
@@ -55,7 +70,11 @@ import SetupView from './setup/SetupView.vue';
 // Неподвижная гирлянда-полоска: на пульте ничего не мигает (спека 010, FR-12)
 const GARLAND_BULBS = 24;
 
+// Метка проверяется один раз при открытии пульта (спека 007, Q1)
+const isDebug = isDebugMode(window.location.search);
+
 const { state, canUndo, dispatch, undo, init, destroy } = useGame();
+const debugSettings = useDebugSettings();
 const { request, ask, confirm, cancel } = useConfirm();
 
 const openBoard = (): void => openBoardWindow(new URL(BOARD_HASH, window.location.href).href);
@@ -65,11 +84,19 @@ const undoKey = useUndoKey({ onUndo: undo, isPaused: () => state.value.stage ===
 
 onMounted(() => {
   init();
+  debugSettings.init();
+
+  // Обычный запуск выключает отладку табло, чтобы она не осталась к празднику (спека 007, FR-13)
+  if (!isDebug) {
+    debugSettings.reset();
+  }
+
   undoKey.init();
 });
 
 onBeforeUnmount(() => {
   destroy();
+  debugSettings.destroy();
   undoKey.destroy();
 });
 </script>
@@ -85,6 +112,10 @@ onBeforeUnmount(() => {
   --garland-height: 30px;
 
   margin: -32px -32px 12px;
+}
+
+.pult-screen__debug {
+  margin-bottom: 16px;
 }
 
 .pult-screen__header {

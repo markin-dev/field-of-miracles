@@ -85,6 +85,13 @@ export const applySetupAction = (state: GameState, action: GameAction): GameStat
     case 'takePrize':
     case 'declinePrize':
     case 'throwSnowball':
+    // Быстрый старт админской панели applyAction отдаёт applyDebugAction (спека 007)
+    case 'debugQuickStart':
+    case 'debugSetQuestion':
+    case 'debugMakeLastRound':
+    case 'debugSetScore':
+    case 'debugSetTurn':
+    case 'debugOpenAllButOne':
     case 'nextRound':
     case 'finishGame':
     case 'newGame':

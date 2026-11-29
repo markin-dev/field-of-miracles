@@ -37,9 +37,10 @@
     <BoardConfetti v-if="confettiCount > 0" :key="confettiCount" />
 
     <BoardWheel
-      :phase="phase"
+      :phase="wheelPhase"
       :rotation="rotation"
       :is-animated="isAnimated"
+      :spin-duration-ms="spinDurationMs"
       :sector-index="state.round?.lastSpin?.sectorIndex ?? -1"
     />
   </div>
@@ -50,6 +51,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
 import { GAME_CONFIG } from '@/game/config';
+import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
 import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import { getSpinLabel } from '@/ui/shared/sectorView';
@@ -75,9 +77,17 @@ const props = defineProps<{
   state: GameState;
 }>();
 
+// Барабан в статике и ускорение — настройки админской панели (спека 007)
+const debugSettings = useDebugSettings();
+
 // Барабан крутится по настоящему состоянию, а всё остальное до остановки показывается как до вращения (спека 005, FR-18)
-const wheel = useWheelSpin({ getSpin: () => props.state.round?.lastSpin ?? null });
-const { phase, rotation, isAnimated } = wheel;
+const wheel = useWheelSpin({
+  getSpin: () => props.state.round?.lastSpin ?? null,
+  getSpeed: () => (debugSettings.settings.value.isFast ? DEBUG_SPEED : 1),
+});
+
+const { phase, rotation, isAnimated, spinDurationMs } = wheel;
+const wheelPhase = computed(() => (phase.value === 'hidden' && debugSettings.settings.value.isWheelShown ? 'static' : phase.value));
 
 const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => phase.value === 'spinning' });
 const shownState = revealed.revealedState;
@@ -147,11 +157,13 @@ const outcomeText = computed(() => {
 });
 
 onMounted(() => {
+  debugSettings.init();
   wheel.init();
   revealed.init();
 });
 
 onBeforeUnmount(() => {
+  debugSettings.destroy();
   wheel.destroy();
   revealed.destroy();
 });

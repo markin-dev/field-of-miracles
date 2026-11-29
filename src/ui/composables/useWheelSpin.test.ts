@@ -1,6 +1,7 @@
 import { nextTick, shallowRef } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Spin } from '@/game/types';
+import { WHEEL_SECTORS } from '@/game/wheel';
 import { getSectorAtRotation } from '@/ui/shared/wheelGeometry';
 import { RESULT_DURATION_MS, SPIN_DURATION_MS } from '@/ui/shared/wheelTiming';
 import { useWheelSpin } from './useWheelSpin';
@@ -10,9 +11,11 @@ const NEXT_SPIN: Spin = { id: 4, sectorIndex: 2, offsetRoll: 0.1, turnsRoll: 0.9
 
 vi.useFakeTimers();
 
-const initWheel = (spin: Spin | null): { spinRef: { value: Spin | null } } & ReturnType<typeof useWheelSpin> => {
+const FAST_SPEED = 5;
+
+const initWheel = (spin: Spin | null, speed = 1): { spinRef: { value: Spin | null } } & ReturnType<typeof useWheelSpin> => {
   const spinRef = shallowRef<Spin | null>(spin);
-  const wheel = useWheelSpin({ getSpin: () => spinRef.value });
+  const wheel = useWheelSpin({ getSpin: () => spinRef.value, getSpeed: () => speed });
 
   wheel.init();
 
@@ -37,7 +40,7 @@ describe('useWheelSpin', () => {
     it('Should place wheel at last spin without animation', () => {
       const { rotation, isAnimated } = initWheel(FAKE_SPIN);
 
-      expect([getSectorAtRotation({ rotation: rotation.value, sectorCount: 18 }), isAnimated.value]).toEqual([7, false]);
+      expect([getSectorAtRotation({ rotation: rotation.value, sectorCount: WHEEL_SECTORS.length }), isAnimated.value]).toEqual([7, false]);
     });
   });
 
@@ -56,7 +59,7 @@ describe('useWheelSpin', () => {
 
       await spinAgain(spinRef);
 
-      expect([rotation.value > previousRotation, getSectorAtRotation({ rotation: rotation.value, sectorCount: 18 })]).toEqual([
+      expect([rotation.value > previousRotation, getSectorAtRotation({ rotation: rotation.value, sectorCount: WHEEL_SECTORS.length })]).toEqual([
         true,
         2,
       ]);
@@ -89,6 +92,35 @@ describe('useWheelSpin', () => {
     });
   });
 
+  // Ускорение админской панели (спека 007, FR-6, AC-4)
+  describe('fast wheel', () => {
+    it('Should report shortened spin duration', async () => {
+      const { spinRef, spinDurationMs } = initWheel(FAKE_SPIN, FAST_SPEED);
+
+      await spinAgain(spinRef);
+
+      expect(spinDurationMs.value).toBe(1200);
+    });
+
+    it('Should show result after shortened spin', async () => {
+      const { spinRef, phase } = initWheel(FAKE_SPIN, FAST_SPEED);
+
+      await spinAgain(spinRef);
+      vi.advanceTimersByTime(1200);
+
+      expect(phase.value).toBe('result');
+    });
+
+    it('Should hide wheel after shortened result', async () => {
+      const { spinRef, phase } = initWheel(FAKE_SPIN, FAST_SPEED);
+
+      await spinAgain(spinRef);
+      vi.advanceTimersByTime(1200 + 400);
+
+      expect(phase.value).toBe('hidden');
+    });
+  });
+
   describe('undone spin', () => {
     it('Should place wheel at previous spin without animation', async () => {
       const { spinRef, phase, isAnimated, rotation } = initWheel(NEXT_SPIN);
@@ -96,7 +128,7 @@ describe('useWheelSpin', () => {
       spinRef.value = FAKE_SPIN;
       await nextTick();
 
-      expect([phase.value, isAnimated.value, getSectorAtRotation({ rotation: rotation.value, sectorCount: 18 })]).toEqual([
+      expect([phase.value, isAnimated.value, getSectorAtRotation({ rotation: rotation.value, sectorCount: WHEEL_SECTORS.length })]).toEqual([
         'hidden',
         false,
         7,

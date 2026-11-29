@@ -128,6 +128,13 @@ export type GameAction =
   | { type: 'takePrize' }
   | { type: 'declinePrize' }
   | { type: 'throwSnowball'; targetTeamId: string }
+  // Админская панель — только при метке ?debug на пульте (спека 007)
+  | { type: 'debugQuickStart'; teamNames: string[]; random: RoundRandom }
+  | { type: 'debugSetQuestion'; questionIndex: number }
+  | { type: 'debugMakeLastRound' }
+  | { type: 'debugSetScore'; teamId: string; score: TeamScore }
+  | { type: 'debugSetTurn'; teamId: string }
+  | { type: 'debugOpenAllButOne'; roll: number }
   | { type: 'nextRound'; random: RoundRandom }
   | { type: 'finishGame' }
   | { type: 'newGame' };

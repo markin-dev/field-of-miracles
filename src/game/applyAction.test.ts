@@ -132,5 +132,18 @@ describe('applyAction', () => {
     ] satisfies [GameAction][])('Should ignore %o', (action) => {
       expect(applyAction(FINISHED_STATE, action)).toBe(FINISHED_STATE);
     });
+
+    // Админская панель (спека 007, FR-7)
+    it('Should quick start new game', () => {
+      const state = applyAction(FINISHED_STATE, { type: 'debugQuickStart', teamNames: ['А', 'Б'], random: FAKE_RANDOM });
+
+      expect([state.stage, state.currentRound]).toEqual(['playing', 1]);
+    });
+  });
+
+  it('Should quick start from setup', () => {
+    const state = applyAction(createInitialState(), { type: 'debugQuickStart', teamNames: ['А', 'Б'], random: FAKE_RANDOM });
+
+    expect(state.stage).toBe('playing');
   });
 });

@@ -1,4 +1,5 @@
 import { applySetupAction } from './applySetupAction';
+import { applyDebugAction } from './debug/applyDebugAction';
 import { applyRoundAction } from './round/applyRoundAction';
 import { startRound } from './round/startRound';
 import type { GameAction, GameState, RoundRandom } from './types';
@@ -40,6 +41,13 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
     case 'declinePrize':
     case 'throwSnowball':
       return applyRoundAction(state, action);
+    case 'debugQuickStart':
+    case 'debugSetQuestion':
+    case 'debugMakeLastRound':
+    case 'debugSetScore':
+    case 'debugSetTurn':
+    case 'debugOpenAllButOne':
+      return applyDebugAction(state, action);
     case 'nextRound':
       return startNextRound(state, action.random);
     case 'finishGame':
@@ -59,10 +67,15 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
 export const applyAction = (state: GameState, action: GameAction): GameState => {
   switch (state.stage) {
     case 'setup':
-      return applySetupAction(state, action);
+      return action.type === 'debugQuickStart' ? applyDebugAction(state, action) : applySetupAction(state, action);
     case 'playing':
       return applyPlayingAction(state, action);
     case 'finished':
+      // Быстрый старт админской панели работает и после конца игры (спека 007, FR-7)
+      if (action.type === 'debugQuickStart') {
+        return applyDebugAction(state, action);
+      }
+
       return action.type === 'newGame' ? startNewGame(state) : state;
   }
 };
