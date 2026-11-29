@@ -110,7 +110,7 @@ const isTeamList = (value: unknown): value is Team[] =>
 
 // Сохранение могло испортиться или остаться от старой версии — тогда игра начинается с чистой подготовки
 export const parseGameState = (value: unknown): GameState | null => {
-  if (!isRecord(value) || value.version !== 5) {
+  if (!isRecord(value) || value.version !== 6) {
     return null;
   }
 
@@ -126,6 +126,7 @@ export const parseGameState = (value: unknown): GameState | null => {
     startedTeamIds,
     spinCount,
     scores,
+    revealedPlaceCount,
   } = value;
 
   const isValid =
@@ -141,14 +142,15 @@ export const parseGameState = (value: unknown): GameState | null => {
     isCountList(playedQuestionIndexes) &&
     isStringList(startedTeamIds) &&
     isCount(spinCount) &&
-    isScores(scores);
+    isScores(scores) &&
+    isCount(revealedPlaceCount);
 
   if (!isValid) {
     return null;
   }
 
   return {
-    version: 5,
+    version: 6,
     stage,
     teams,
     nextTeamNumber,
@@ -160,5 +162,6 @@ export const parseGameState = (value: unknown): GameState | null => {
     startedTeamIds,
     spinCount,
     scores,
+    revealedPlaceCount,
   };
 };

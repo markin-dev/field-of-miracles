@@ -1,6 +1,7 @@
 import { applySetupAction } from '@/game/applySetupAction';
 import { createInitialState } from '@/game/createInitialState';
 import { ALPHABET } from '@/game/round/alphabet';
+import { finishRound } from '@/game/round/finishRound';
 import { normalizeLetter } from '@/game/round/normalizeLetter';
 import { pickIndex } from '@/game/round/pickIndex';
 import type { GameAction, GameState, RoundRandom, RoundState, TeamScore } from '@/game/types';
@@ -8,7 +9,14 @@ import type { GameAction, GameState, RoundRandom, RoundState, TeamScore } from '
 export type DebugAction = Extract<
   GameAction,
   {
-    type: 'debugQuickStart' | 'debugSetQuestion' | 'debugMakeLastRound' | 'debugSetScore' | 'debugSetTurn' | 'debugOpenAllButOne';
+    type:
+      | 'debugQuickStart'
+      | 'debugSetQuestion'
+      | 'debugMakeLastRound'
+      | 'debugSetScore'
+      | 'debugSetTurn'
+      | 'debugOpenAllButOne'
+      | 'debugFinishGame';
   }
 >;
 
@@ -82,6 +90,13 @@ const openAllButOne = (state: GameState, round: RoundState, roll: number): GameS
   return { ...state, round: { ...round, namedLetters: [...round.namedLetters, ...openedLetters] } };
 };
 
+// Сразу к итогам: раунд заканчивается без победителя, очки раунда — в общий счёт (спека 007, FR-12a)
+const finishGame = (state: GameState, round: RoundState): GameState => {
+  const finished = round.outcome === null ? finishRound({ state, outcome: { kind: 'noWinner' } }) : state;
+
+  return { ...finished, stage: 'finished', revealedPlaceCount: 0 };
+};
+
 // Отладочные действия над игрой (specs/007-debug-panel/plan.md): быстрый старт — всегда, остальное — во время раунда
 export const applyDebugAction = (state: GameState, action: DebugAction): GameState => {
   if (action.type === 'debugQuickStart') {
@@ -105,5 +120,7 @@ export const applyDebugAction = (state: GameState, action: DebugAction): GameSta
       return setTurn(state, round, action.teamId);
     case 'debugOpenAllButOne':
       return round.outcome === null ? openAllButOne(state, round, action.roll) : state;
+    case 'debugFinishGame':
+      return finishGame(state, round);
   }
 };

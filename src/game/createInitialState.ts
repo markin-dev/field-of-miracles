@@ -3,7 +3,7 @@ import { TEST_QUESTIONS } from './questions/testQuestions';
 import type { GameState } from './types';
 
 export const createInitialState = (): GameState => ({
-  version: 5,
+  version: 6,
   stage: 'setup',
   teams: [],
   nextTeamNumber: 1,
@@ -15,4 +15,5 @@ export const createInitialState = (): GameState => ({
   startedTeamIds: [],
   spinCount: 0,
   scores: {},
+  revealedPlaceCount: 0,
 });

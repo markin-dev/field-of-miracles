@@ -152,6 +152,24 @@ describe('applyDebugAction', () => {
     });
   });
 
+  describe('debugFinishGame', () => {
+    it('Should finish game with all places closed', () => {
+      const state = applyDebugAction({ ...FAKE_STATE, revealedPlaceCount: 2 }, { type: 'debugFinishGame' });
+
+      expect([state.stage, state.revealedPlaceCount]).toEqual(['finished', 0]);
+    });
+
+    it('Should move round points to totals', () => {
+      const { scores } = applyDebugAction(FAKE_STATE, { type: 'debugFinishGame' });
+
+      expect(scores).toEqual({
+        'team-1': { total: 1300, round: 0 },
+        'team-2': { total: 700, round: 0 },
+        'team-3': { total: 0, round: 0 },
+      });
+    });
+  });
+
   it('Should ignore round actions during setup', () => {
     const state = createInitialState();
 

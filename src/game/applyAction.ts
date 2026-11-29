@@ -1,5 +1,7 @@
 import { applySetupAction } from './applySetupAction';
 import { applyDebugAction } from './debug/applyDebugAction';
+import { getPlaceGroups } from './finish/getPlaceGroups';
+import { getStandings } from './finish/getStandings';
 import { applyRoundAction } from './round/applyRoundAction';
 import { startRound } from './round/startRound';
 import type { GameAction, GameState, RoundRandom } from './types';
@@ -14,8 +16,16 @@ const startNextRound = (state: GameState, random: RoundRandom): GameState => {
   return startRound({ state: { ...state, currentRound: state.currentRound + 1 }, random });
 };
 
+// Итоги начинаются с пустых мест — их открывает ведущий (спека 008, FR-4)
 const finishGame = (state: GameState): GameState =>
-  isRoundOver(state) && state.currentRound >= state.roundCount ? { ...state, stage: 'finished' } : state;
+  isRoundOver(state) && state.currentRound >= state.roundCount ? { ...state, stage: 'finished', revealedPlaceCount: 0 } : state;
+
+// Следующее место снизу; поделившие место открываются вместе (спека 008, FR-4)
+const revealNextPlace = (state: GameState): GameState => {
+  const groupCount = getPlaceGroups(getStandings({ teams: state.teams, scores: state.scores })).length;
+
+  return state.revealedPlaceCount < groupCount ? { ...state, revealedPlaceCount: state.revealedPlaceCount + 1 } : state;
+};
 
 // Команды, вопросы и число раундов остаются — можно переиграть тем же составом (спека 002, Q6)
 const startNewGame = (state: GameState): GameState => ({
@@ -26,6 +36,7 @@ const startNewGame = (state: GameState): GameState => ({
   playedQuestionIndexes: [],
   startedTeamIds: [],
   scores: {},
+  revealedPlaceCount: 0,
 });
 
 // Во время игры подготовка заморожена (спека 002, FR-20)
@@ -47,11 +58,14 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
     case 'debugSetScore':
     case 'debugSetTurn':
     case 'debugOpenAllButOne':
+    case 'debugFinishGame':
       return applyDebugAction(state, action);
     case 'nextRound':
       return startNextRound(state, action.random);
     case 'finishGame':
       return finishGame(state);
+    case 'revealNextPlace':
+      return state;
     case 'newGame':
       return startNewGame(state);
     case 'addTeam':
@@ -76,6 +90,13 @@ export const applyAction = (state: GameState, action: GameAction): GameState => 
         return applyDebugAction(state, action);
       }
 
-      return action.type === 'newGame' ? startNewGame(state) : state;
+      switch (action.type) {
+        case 'newGame':
+          return startNewGame(state);
+        case 'revealNextPlace':
+          return revealNextPlace(state);
+        default:
+          return state;
+      }
   }
 };

@@ -42,9 +42,14 @@ const LAST_ROUND_OVER_STATE: GameState = {
   currentRound: 2,
 };
 
+// Две команды с разным счётом — два места
 const FINISHED_STATE: GameState = {
   ...LAST_ROUND_OVER_STATE,
   stage: 'finished',
+  scores: {
+    'team-1': { total: 1500, round: 0 },
+    'team-2': { total: 300, round: 0 },
+  },
 };
 
 describe('applyAction', () => {
@@ -80,10 +85,10 @@ describe('applyAction', () => {
   });
 
   describe('finishGame', () => {
-    it('Should finish game after last round', () => {
-      const state = applyAction(LAST_ROUND_OVER_STATE, { type: 'finishGame' });
+    it('Should finish game after last round with all places closed', () => {
+      const state = applyAction({ ...LAST_ROUND_OVER_STATE, revealedPlaceCount: 2 }, { type: 'finishGame' });
 
-      expect(state.stage).toBe('finished');
+      expect([state.stage, state.revealedPlaceCount]).toEqual(['finished', 0]);
     });
 
     it.each([
@@ -94,10 +99,26 @@ describe('applyAction', () => {
     });
   });
 
+  describe('revealNextPlace', () => {
+    it('Should reveal next place from the bottom', () => {
+      expect(applyAction(FINISHED_STATE, { type: 'revealNextPlace' }).revealedPlaceCount).toBe(1);
+    });
+
+    it('Should keep state when all places are revealed', () => {
+      const state: GameState = { ...FINISHED_STATE, revealedPlaceCount: 2 };
+
+      expect(applyAction(state, { type: 'revealNextPlace' })).toBe(state);
+    });
+
+    it('Should ignore reveal during game', () => {
+      expect(applyAction(LAST_ROUND_OVER_STATE, { type: 'revealNextPlace' })).toBe(LAST_ROUND_OVER_STATE);
+    });
+  });
+
   describe('newGame', () => {
     it.each([
       ['game', PLAYING_STATE],
-      ['finished game', FINISHED_STATE],
+      ['finished game', { ...FINISHED_STATE, revealedPlaceCount: 2 }],
     ] satisfies [string, GameState][])('Should return from %s to setup keeping teams, questions and round count', (_title, state) => {
       expect(applyAction(state, { type: 'newGame' })).toEqual({
         ...state,
@@ -107,6 +128,7 @@ describe('applyAction', () => {
         playedQuestionIndexes: [],
         startedTeamIds: [],
         scores: {},
+        revealedPlaceCount: 0,
       });
     });
   });

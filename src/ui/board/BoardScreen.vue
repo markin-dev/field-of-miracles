@@ -7,13 +7,10 @@
         <BoardWinterScene v-if="state.stage !== 'playing'" />
         <BoardSnow :count="state.stage === 'playing' ? ROUND_SNOWFLAKES : SPLASH_SNOWFLAKES" />
 
-        <div class="board-screen__content" :class="{ 'board-screen__content--round': state.stage === 'playing' }">
+        <div class="board-screen__content" :class="{ 'board-screen__content--full': state.stage !== 'setup' }">
           <BoardRound v-if="state.stage === 'playing'" :state="state" />
 
-          <template v-else-if="state.stage === 'finished'">
-            <BoardTitle class="board-screen__title" />
-            <p class="board-screen__finished">Игра окончена</p>
-          </template>
+          <BoardFinish v-else-if="state.stage === 'finished'" :state="state" />
 
           <template v-else>
             <BoardTitle :class="{ 'board-screen__title': state.teams.length > 0 }" />
@@ -40,6 +37,7 @@ import { useFullscreen } from '@/ui/composables/useFullscreen';
 import { useGame } from '@/ui/composables/useGame';
 import { useIdleCursor } from '@/ui/composables/useIdleCursor';
 import Garland from '@/ui/shared/Garland.vue';
+import BoardFinish from './BoardFinish.vue';
 import BoardRound from './BoardRound.vue';
 import BoardStage from './BoardStage.vue';
 import BoardTeams from './BoardTeams.vue';
@@ -116,8 +114,8 @@ onBeforeUnmount(() => {
   padding: 40px 80px;
 }
 
-/* Раунд сам раскладывает всю сцену (BoardRound) */
-.board-screen__content--round {
+/* Раунд и итоги сами раскладывают всю сцену (BoardRound, BoardFinish) */
+.board-screen__content--full {
   padding: 0;
 }
 
@@ -129,16 +127,9 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-/* Табличка уже в блоке названия; отступ — под её опущенный левый край и воздух до карточек команд */
+/* Заставка: табличка уже в блоке названия; отступ — под её опущенный левый край и воздух до карточек команд */
 .board-screen__title {
   margin-bottom: 160px;
-}
-
-.board-screen__finished {
-  margin: 0;
-  font-size: 120px;
-  font-weight: 800;
-  color: var(--text);
 }
 
 /* Размер в пикселях окна, а не сцены: кнопка не масштабируется вместе с табло */

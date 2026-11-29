@@ -92,8 +92,10 @@ export const applySetupAction = (state: GameState, action: GameAction): GameStat
     case 'debugSetScore':
     case 'debugSetTurn':
     case 'debugOpenAllButOne':
+    case 'debugFinishGame':
     case 'nextRound':
     case 'finishGame':
+    case 'revealNextPlace':
     case 'newGame':
       return state;
   }

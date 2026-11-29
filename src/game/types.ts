@@ -93,7 +93,7 @@ export type RoundRandom = {
 
 export type GameState = {
   // При смене формата старое сохранение не подходит и заменяется начальным состоянием
-  version: 5;
+  version: 6;
   stage: GameStage;
   teams: Team[];
   // id команды — 'team-<n>': без случайности и не повторяется после удалений
@@ -110,6 +110,8 @@ export type GameState = {
   spinCount: number;
   // По id команды
   scores: Record<string, TeamScore>;
+  // Итоги: сколько мест открыто на табло, снизу вверх; группы поделивших место — по одной (спека 008, FR-4)
+  revealedPlaceCount: number;
 };
 
 export type GameAction =
@@ -135,6 +137,8 @@ export type GameAction =
   | { type: 'debugSetScore'; teamId: string; score: TeamScore }
   | { type: 'debugSetTurn'; teamId: string }
   | { type: 'debugOpenAllButOne'; roll: number }
+  | { type: 'debugFinishGame' }
   | { type: 'nextRound'; random: RoundRandom }
   | { type: 'finishGame' }
+  | { type: 'revealNextPlace' }
   | { type: 'newGame' };

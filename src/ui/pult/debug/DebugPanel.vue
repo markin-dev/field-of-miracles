@@ -36,7 +36,16 @@
       <h3 class="debug-panel__title">Быстрый старт</h3>
 
       <div class="debug-panel__row">
-        <button class="debug-panel__button" type="button" @click="quickStart(SHORT_DEBUG_TEAMS)">2 команды</button>
+        <button
+          v-for="count in SHORT_TEAM_COUNTS"
+          :key="count"
+          class="debug-panel__button"
+          type="button"
+          @click="quickStart(SHORT_DEBUG_TEAMS.slice(0, count))"
+        >
+          {{ count }} команды
+        </button>
+
         <button class="debug-panel__button" type="button" @click="quickStart(LONG_DEBUG_TEAMS)">6 команд с длинными названиями</button>
       </div>
     </section>
@@ -57,6 +66,9 @@
           <button class="debug-panel__button" type="button" @click="dispatch({ type: 'debugOpenAllButOne', roll: Math.random() })">
             Все буквы, кроме одной
           </button>
+
+          <!-- Сразу к экрану итогов (спека 007, FR-12a) -->
+          <button class="debug-panel__button" type="button" @click="dispatch({ type: 'debugFinishGame' })">К итогам</button>
         </div>
 
         <div class="debug-panel__row">
@@ -127,7 +139,7 @@ import { DEBUG_SPEED, type DebugSettings } from '@/ui/composables/useDebugSettin
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { createSectorSpinRandom } from '@/ui/shared/createSectorSpinRandom';
 import { getSectorLabel } from '@/ui/shared/sectorView';
-import { LONG_DEBUG_TEAMS, SHORT_DEBUG_TEAMS } from './debugTeams';
+import { LONG_DEBUG_TEAMS, SHORT_DEBUG_TEAMS, SHORT_TEAM_COUNTS } from './debugTeams';
 
 const props = defineProps<{
   state: GameState;

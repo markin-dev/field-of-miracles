@@ -36,7 +36,8 @@ export const useFitText = ({ getElement, getText, maxSize, minSize, maxLines, li
     const isFitting = (size: number): boolean => {
       element.style.fontSize = `${size}px`;
 
-      return element.scrollWidth <= element.clientWidth && element.scrollHeight <= Math.ceil(size * lineHeight * maxLines) + 1;
+      // Запас в полстроки: шрифт кириллицы чуть раздувает строку сверх line-height, а лишняя строка — это целая строка
+      return element.scrollWidth <= element.clientWidth && element.scrollHeight <= size * lineHeight * (maxLines + 0.5);
     };
 
     element.style.fontSize = `${pickFontSize({ maxSize, minSize, step: SIZE_STEP, isFitting })}px`;

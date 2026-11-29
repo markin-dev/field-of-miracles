@@ -45,7 +45,7 @@
       :wheel-speed="debugSettings.settings.value.isFast ? DEBUG_SPEED : 1"
     />
 
-    <FinishedView v-else :dispatch="dispatch" :ask="ask" />
+    <FinishedView v-else :state="state" :dispatch="dispatch" :ask="ask" />
 
     <ConfirmDialog v-if="request !== null" :request="request" @confirm="confirm" @cancel="cancel" />
   </main>
