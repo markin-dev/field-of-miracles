@@ -26,8 +26,9 @@ withDefaults(
 
 <style scoped>
 .board-title {
-  position: relative;
-  display: inline-block;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 /* NFR-1: не меньше 1/8 высоты сцены (135 px) */
@@ -44,11 +45,15 @@ withDefaults(
     0 0 60px rgba(255, 215, 94, 0.35);
 }
 
-/* Табличка «прибита» наискосок к правому нижнему углу названия; NFR-1: не меньше 54 px */
+/*
+ * Табличка «прибита» наискосок к правому нижнему углу названия; NFR-1: не меньше 54 px.
+ * Она в потоке под названием и поворачивается вокруг своего правого верхнего угла:
+ * касается только угла названия, а левый край уходит вниз — на буквы не наезжает
+ * при любой длине названия и любом масштабе окна.
+ */
 .board-title__plaque {
-  position: absolute;
-  right: -60px;
-  bottom: -96px;
+  position: relative;
+  margin: -24px -60px 0 0;
   padding: 14px 64px;
   font-size: 58px;
   font-weight: 700;
@@ -61,7 +66,8 @@ withDefaults(
     inset 0 2px 0 rgba(255, 255, 255, 0.25),
     0 12px 24px rgba(0, 0, 0, 0.55);
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
-  transform: rotate(-7deg);
+  transform: rotate(-6deg);
+  transform-origin: 100% 0;
 }
 
 .board-title__nail {
@@ -82,6 +88,7 @@ withDefaults(
 .board-title__nail--right {
   right: 20px;
 }
+
 .board-title--compact .board-title__name {
   font-size: 88px;
   letter-spacing: 1px;
@@ -92,9 +99,8 @@ withDefaults(
 
 /* Табличка остаётся не мельче 54 px — самый мелкий текст табло (docs/product.md) */
 .board-title--compact .board-title__plaque {
-  right: -40px;
-  bottom: -52px;
-  padding: 6px 40px;
+  margin: -14px -40px 0 0;
+  padding: 6px 32px;
   font-size: 54px;
   border-width: 3px;
 }

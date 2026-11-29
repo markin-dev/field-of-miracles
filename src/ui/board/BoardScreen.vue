@@ -100,9 +100,9 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-/* Табличка свисает под названием — место под неё */
+/* Табличка уже в блоке названия; место только под её опущенный левый край */
 .board-screen__title {
-  margin-bottom: 110px;
+  margin-bottom: 80px;
 }
 
 .board-screen__finished {
