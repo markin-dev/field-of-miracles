@@ -53,7 +53,7 @@ withDefaults(
  */
 .board-title__plaque {
   position: relative;
-  margin: -24px -60px 0 0;
+  margin: -44px -60px 0 0;
   padding: 26px 64px;
   font-size: 58px;
   font-weight: 700;
