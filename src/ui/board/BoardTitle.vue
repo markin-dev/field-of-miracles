@@ -46,15 +46,15 @@ withDefaults(
 }
 
 /*
- * Табличка «прибита» наискосок к правому нижнему углу названия; NFR-1: не меньше 54 px.
+ * Табличка «прибита» наискосок к правому нижнему углу названия; на заставке NFR-1: не меньше 54 px.
  * Она в потоке под названием и поворачивается вокруг своего правого верхнего угла:
- * касается только угла названия, а левый край уходит вниз — на буквы не наезжает
+ * касается только угла названия, а левый край уходит вниз, а не на буквы, —
  * при любой длине названия и любом масштабе окна.
  */
 .board-title__plaque {
   position: relative;
   margin: -24px -60px 0 0;
-  padding: 14px 64px;
+  padding: 26px 64px;
   font-size: 58px;
   font-weight: 700;
   color: #fff3dc;
@@ -89,33 +89,12 @@ withDefaults(
   right: 20px;
 }
 
-.board-title--compact .board-title__name {
-  font-size: 88px;
-  letter-spacing: 1px;
-  text-shadow:
-    0 4px 0 #b8860b,
-    0 8px 20px rgba(0, 0, 0, 0.6);
-}
-
-/* Табличка остаётся не мельче 54 px — самый мелкий текст табло (docs/product.md) */
-.board-title--compact .board-title__plaque {
-  margin: -14px -40px 0 0;
-  padding: 6px 32px;
-  font-size: 54px;
-  border-width: 3px;
-}
-
-.board-title--compact .board-title__nail {
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-}
-
-.board-title--compact .board-title__nail--left {
-  left: 12px;
-}
-
-.board-title--compact .board-title__nail--right {
-  right: 12px;
+/*
+ * Во время раунда логотип уменьшается целиком, как картинка: название, табличка и гвозди
+ * в одной пропорции. zoom, а не transform: уменьшается и место, которое логотип занимает в шапке.
+ * Текст таблички здесь мельче 54 px — это оформление, а не игровая информация (docs/product.md).
+ */
+.board-title--compact {
+  zoom: 0.5;
 }
 </style>
