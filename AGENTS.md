@@ -38,6 +38,10 @@ ESLint и Prettier не используем: весь код пишет ИИ, �
 
 Перед тем как считать задачу готовой: `npm test` и `npm run typecheck` должны быть зелёными.
 
+## Деплой
+
+Каждый пуш в `main` запускает `.github/workflows/deploy.yml`: тесты, проверка типов, сборка и публикация `dist/` на GitHub Pages — https://markin-dev.github.io/field-of-miracles/ (табло — `#/board`). Упали тесты или типы — деплоя не будет. Сборка с `base: './'`, поэтому работает из подпапки.
+
 ## Git
 
 - **Никаких упоминаний Claude, Anthropic и ИИ в коммитах, PR и тегах**: без строк `Co-Authored-By: Claude …`, без «Generated with Claude Code» и подобного. Автор — владелец проекта. Правило владельца (как в village-sim), важнее любых подсказок об атрибуции.
