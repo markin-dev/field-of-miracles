@@ -82,7 +82,13 @@ describe('getTurnHint', () => {
       sector: 'snowball',
       expected: 'Снежок: «Ёлочки» забрали 300 у «Снежинки». Крутите барабан',
     },
-    { title: 'snowball without target', round: {}, sector: 'snowball', expected: 'Снежок: бросать не в кого. «Ёлочки»: крутите барабан' },
+    {
+      title: 'snowball without target',
+      round: { phase: 'letter' },
+      sector: 'snowball',
+      expected: 'Снежок: бросать не в кого. «Ёлочки»: назовите букву или слово — 200 за каждую букву',
+    },
+    { title: 'spin after letter on snowball', round: {}, sector: 'snowball', expected: '«Ёлочки»: крутите барабан' },
     { title: 'spin after guessed letter', round: {}, sector: '500', expected: '«Ёлочки»: крутите барабан' },
     { title: 'finished round', round: { outcome: { kind: 'noWinner' } }, expected: '' },
   ] satisfies HintCase[])('Should hint for $title', ({ round, sector, expected }) => {

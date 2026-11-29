@@ -98,7 +98,7 @@ describe('applyRoundAction', () => {
       ['double', 'letter'],
       ['plus', 'cell'],
       ['prize', 'prize'],
-      ['snowball', 'spin'],
+      ['snowball', 'letter'],
     ] satisfies [string, RoundState['phase']][])('Should wait for next step after sector %s', (label, expected) => {
       const { round } = applyRoundAction(FAKE_STATE, { type: 'spinWheel', random: spinTo(label) });
 
@@ -170,6 +170,12 @@ describe('applyRoundAction', () => {
       const { scores } = applyRoundAction(afterSpin({ label: 'prize' }), { type: 'nameLetter', letter: 'О' });
 
       expect(scores['team-1']).toEqual({ total: 1000, round: 2300 });
+    });
+
+    it('Should add 200 for every opened cell on snowball without target', () => {
+      const { scores } = applyRoundAction(afterSpin({ label: 'snowball' }), { type: 'nameLetter', letter: 'О' });
+
+      expect(scores['team-1']).toEqual({ total: 1000, round: 700 });
     });
 
     it('Should pass turn when letter is missing', () => {

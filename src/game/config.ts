@@ -9,6 +9,7 @@ type GameConfig = {
   historyLimit: number;
   prizeLetterValue: number;
   snowballAmount: number;
+  snowballLetterValue: number;
 };
 
 export const GAME_CONFIG: GameConfig = {
@@ -28,4 +29,6 @@ export const GAME_CONFIG: GameConfig = {
   prizeLetterValue: 1000,
   // Снежок забирает до стольких очков раунда (docs/product.md, Q12)
   snowballAmount: 300,
+  // Снежок без цели — буква по 200 за клетку (спека 006, ревизия 4)
+  snowballLetterValue: 200,
 };

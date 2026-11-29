@@ -22,6 +22,9 @@ export const getTurnHint = (state: GameState): string => {
       // После отказа от приза (спека 006, FR-10)
       case 'prize':
         return `«${teamName}»: назовите букву или слово — ${GAME_CONFIG.prizeLetterValue} за каждую букву`;
+      // Снежок, а бросать не в кого (спека 006, FR-9, ревизия 4)
+      case 'snowball':
+        return `Снежок: бросать не в кого. «${teamName}»: назовите букву или слово — ${GAME_CONFIG.snowballLetterValue} за каждую букву`;
       default:
         return `«${teamName}»: назовите букву или слово — очки раунда ×2`;
     }
@@ -53,12 +56,10 @@ export const getTurnHint = (state: GameState): string => {
     return `«${getTeamName(spin.teamId)}» забрали приз. Крутит «${teamName}»`;
   }
 
-  if (sector?.kind === 'snowball' && !isOtherTeamSpin) {
-    const snowball = round.lastSnowball;
+  const snowball = round.lastSnowball;
 
-    return snowball === null
-      ? `Снежок: бросать не в кого. «${teamName}»: крутите барабан`
-      : `Снежок: «${teamName}» забрали ${snowball.amount} у «${getTeamName(snowball.targetTeamId)}». Крутите барабан`;
+  if (sector?.kind === 'snowball' && !isOtherTeamSpin && snowball !== null) {
+    return `Снежок: «${teamName}» забрали ${snowball.amount} у «${getTeamName(snowball.targetTeamId)}». Крутите барабан`;
   }
 
   return `«${teamName}»: крутите барабан`;

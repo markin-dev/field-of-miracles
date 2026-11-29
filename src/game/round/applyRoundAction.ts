@@ -103,8 +103,8 @@ const spinWheel = (step: RoundStep, random: SpinRandom): GameState => {
     case 'zero':
       return passTurn(spun);
     case 'snowball':
-      // Бросать не в кого — команда сразу крутит снова (спека 006, FR-9)
-      return spun.state.teams.some(({ id }) => isSnowballTarget(spun, id)) ? spun.state : updateRound(spun, { phase: 'spin' });
+      // Бросать не в кого — команда сразу называет букву за 200 (спека 006, FR-9, ревизия 4)
+      return spun.state.teams.some(({ id }) => isSnowballTarget(spun, id)) ? spun.state : updateRound(spun, { phase: 'letter' });
     default:
       return spun.state;
   }
@@ -126,6 +126,11 @@ const getPointsForLetter = ({ step, sector, cellCount }: { step: RoundStep; sect
   // Отказ от приза — буква по 1000 за клетку (спека 006, FR-5)
   if (sector.kind === 'prize') {
     return points + GAME_CONFIG.prizeLetterValue * cellCount;
+  }
+
+  // Снежок без цели — буква по 200 за клетку (спека 006, FR-9)
+  if (sector.kind === 'snowball') {
+    return points + GAME_CONFIG.snowballLetterValue * cellCount;
   }
 
   // ×2: удваиваем сколько есть, при нуле — минимум (docs/product.md, Q4)
