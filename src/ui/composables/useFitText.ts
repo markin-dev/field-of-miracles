@@ -1,0 +1,75 @@
+import { watch } from 'vue';
+import { pickFontSize } from '@/ui/shared/pickFontSize';
+
+type UseFitTextParams = {
+  getElement: () => HTMLElement | null;
+  getText: () => string;
+  maxSize: number;
+  minSize: number;
+  maxLines: number;
+  lineHeight: number;
+};
+
+type UseFitText = {
+  init: () => void;
+  destroy: () => void;
+};
+
+const SIZE_STEP = 2;
+
+// Размер шрифта под ширину блока: слово не шире блока, строк не больше maxLines (спека 005, FR-16a).
+// Меряет сам браузер; размер ставится прямо в style — его меняет только этот композабл
+export const useFitText = ({ getElement, getText, maxSize, minSize, maxLines, lineHeight }: UseFitTextParams): UseFitText => {
+  const tracker: { observer: ResizeObserver | null; stopWatch: (() => void) | null; width: number } = {
+    observer: null,
+    stopWatch: null,
+    width: -1,
+  };
+
+  const fit = (): void => {
+    const element = getElement();
+
+    if (element === null) {
+      return;
+    }
+
+    const isFitting = (size: number): boolean => {
+      element.style.fontSize = `${size}px`;
+
+      return element.scrollWidth <= element.clientWidth && element.scrollHeight <= Math.ceil(size * lineHeight * maxLines) + 1;
+    };
+
+    element.style.fontSize = `${pickFontSize({ maxSize, minSize, step: SIZE_STEP, isFitting })}px`;
+  };
+
+  // Подбор меняет высоту блока, но не ширину — поэтому заново подбираем только при смене ширины
+  const handleResize = (entries: ResizeObserverEntry[]): void => {
+    const width = entries[0]?.contentRect.width ?? tracker.width;
+
+    if (width !== tracker.width) {
+      tracker.width = width;
+      fit();
+    }
+  };
+
+  const init = (): void => {
+    const element = getElement();
+
+    fit();
+    tracker.stopWatch = watch(getText, fit, { flush: 'post' });
+
+    if (element !== null && typeof ResizeObserver !== 'undefined') {
+      tracker.observer = new ResizeObserver(handleResize);
+      tracker.observer.observe(element);
+    }
+  };
+
+  const destroy = (): void => {
+    tracker.stopWatch?.();
+    tracker.observer?.disconnect();
+    tracker.stopWatch = null;
+    tracker.observer = null;
+  };
+
+  return { init, destroy };
+};

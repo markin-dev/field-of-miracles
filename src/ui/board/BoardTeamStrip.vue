@@ -11,25 +11,43 @@
         'board-team-strip__team--prize': prizeTeamIds.includes(team.id),
       }"
     >
-      <span class="board-team-strip__name">{{ team.name }}</span>
+      <FitText
+        class="board-team-strip__name"
+        :text="team.name"
+        :max-size="TEXT_MAX_SIZE"
+        :min-size="TEXT_MIN_SIZE"
+        :max-lines="2"
+        :line-height="LINE_HEIGHT"
+      />
+
+
       <span class="board-team-strip__total">{{ scores[team.id]?.total ?? 0 }}</span>
 
       <!-- Забрала приз — вместо очков раунда (спека 006, FR-14) -->
       <span v-if="prizeTeamIds.includes(team.id)" class="board-team-strip__round" data-test="team-prize">Приз!</span>
 
-      <span
+      <FitText
         v-else
         class="board-team-strip__round"
         :class="{ 'board-team-strip__round--empty': (scores[team.id]?.round ?? 0) === 0 }"
-      >
-        +{{ scores[team.id]?.round ?? 0 }} в раунде
-      </span>
+        :text="`+${scores[team.id]?.round ?? 0} в раунде`"
+        :max-size="TEXT_MAX_SIZE"
+        :min-size="TEXT_MIN_SIZE"
+        :max-lines="1"
+        :line-height="LINE_HEIGHT"
+      />
     </li>
   </ul>
 </template>
 
 <script setup lang="ts">
 import type { Team, TeamScore } from '@/game/types';
+import FitText from '@/ui/shared/FitText.vue';
+
+// Название и очки раунда — 54 px, а если не помещаются, меньше, но не мельче 36 px (спека 005, FR-16a)
+const TEXT_MAX_SIZE = 54;
+const TEXT_MIN_SIZE = 36;
+const LINE_HEIGHT = 1.05;
 
 withDefaults(
   defineProps<{
@@ -68,7 +86,7 @@ withDefaults(
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 8px 14px;
+  padding: 8px;
   color: #fff7e0;
   text-align: center;
   /* Синие с золотой каймой (спека 010, FR-8) */
@@ -96,10 +114,7 @@ withDefaults(
 }
 
 .board-team-strip__name {
-  font-size: 54px;
   font-weight: 700;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
 }
 
 .board-team-strip__total {
@@ -108,6 +123,7 @@ withDefaults(
   line-height: 1.05;
 }
 
+/* «Приз!» — обычный текст 54 px, очки раунда — FitText */
 .board-team-strip__round {
   font-size: 54px;
   font-weight: 700;
