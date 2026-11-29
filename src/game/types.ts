@@ -27,7 +27,6 @@ export type Sector =
   | { kind: 'double' }
   | { kind: 'plus' }
   | { kind: 'prize' }
-  | { kind: 'greeting' }
   | { kind: 'snowball' };
 
 // Три числа 0…1 от пульта: сектор, точка остановки стрелки внутри сектора, число оборотов
@@ -49,14 +48,22 @@ export type Spin = {
   teamId: string;
 };
 
-// spin — ждём вращения; letter — букву или слово (сектор очков, ×2); cell — номер клетки или слово (Плюс)
-export type TurnPhase = 'spin' | 'letter' | 'cell';
+// spin — ждём вращения; letter — букву или слово (сектор очков, ×2, Приз после отказа); cell — номер клетки или слово (Плюс);
+// prize — выбор на Призе; snowball — выбор соперника для Снежка (спека 006)
+export type TurnPhase = 'spin' | 'letter' | 'cell' | 'prize' | 'snowball';
 
 export type TeamScore = {
   // За прошлые раунды
   total: number;
   // В текущем раунде: сгорает на Банкроте, в конце раунда переходит в total
   round: number;
+};
+
+export type Snowball = {
+  fromTeamId: string;
+  targetTeamId: string;
+  // Сколько очков раунда забрано: до 300, но не больше, чем было у соперника
+  amount: number;
 };
 
 export type RoundOutcome = { kind: 'won'; teamId: string } | { kind: 'noWinner' };
@@ -72,6 +79,10 @@ export type RoundState = {
   outcome: RoundOutcome | null;
   lastSpin: Spin | null;
   phase: TurnPhase;
+  // Забрали приз в этом раунде — они же в eliminatedTeamIds (спека 006, FR-3)
+  prizeTeamIds: string[];
+  // Последний снежок — для подсказки ведущему; сбрасывается при вращении
+  lastSnowball: Snowball | null;
 };
 
 // Пара чисел 0…1 от пульта: правила игры сами случайность не создают (docs/architecture.md, принцип 3)
@@ -82,7 +93,7 @@ export type RoundRandom = {
 
 export type GameState = {
   // При смене формата старое сохранение не подходит и заменяется начальным состоянием
-  version: 4;
+  version: 5;
   stage: GameStage;
   teams: Team[];
   // id команды — 'team-<n>': без случайности и не повторяется после удалений
@@ -114,6 +125,9 @@ export type GameAction =
   | { type: 'revealWord' }
   | { type: 'spinWheel'; random: SpinRandom }
   | { type: 'openCell'; cellNumber: number }
+  | { type: 'takePrize' }
+  | { type: 'declinePrize' }
+  | { type: 'throwSnowball'; targetTeamId: string }
   | { type: 'nextRound'; random: RoundRandom }
   | { type: 'finishGame' }
   | { type: 'newGame' };

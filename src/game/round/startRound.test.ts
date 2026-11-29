@@ -42,6 +42,8 @@ describe('startRound', () => {
       outcome: null,
       lastSpin: null,
       phase: 'spin',
+      prizeTeamIds: [],
+      lastSnowball: null,
     });
   });
 

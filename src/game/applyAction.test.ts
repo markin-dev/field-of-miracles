@@ -13,6 +13,8 @@ const FAKE_ROUND: RoundState = {
   outcome: null,
   lastSpin: null,
   phase: 'spin',
+  prizeTeamIds: [],
+  lastSnowball: null,
 };
 
 const PLAYING_STATE: GameState = {

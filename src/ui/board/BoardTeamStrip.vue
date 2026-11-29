@@ -8,12 +8,20 @@
       :class="{
         'board-team-strip__team--current': team.id === currentTeamId,
         'board-team-strip__team--eliminated': eliminatedTeamIds.includes(team.id),
+        'board-team-strip__team--prize': prizeTeamIds.includes(team.id),
       }"
     >
       <span class="board-team-strip__name">{{ team.name }}</span>
       <span class="board-team-strip__total">{{ scores[team.id]?.total ?? 0 }}</span>
 
-      <span class="board-team-strip__round" :class="{ 'board-team-strip__round--empty': (scores[team.id]?.round ?? 0) === 0 }">
+      <!-- Забрала приз — вместо очков раунда (спека 006, FR-14) -->
+      <span v-if="prizeTeamIds.includes(team.id)" class="board-team-strip__round" data-test="team-prize">Приз!</span>
+
+      <span
+        v-else
+        class="board-team-strip__round"
+        :class="{ 'board-team-strip__round--empty': (scores[team.id]?.round ?? 0) === 0 }"
+      >
         +{{ scores[team.id]?.round ?? 0 }} в раунде
       </span>
     </li>
@@ -30,11 +38,14 @@ withDefaults(
     currentTeamId?: string;
     eliminatedTeamIds?: string[];
     scores?: Record<string, TeamScore>;
+    // Забрали приз в этом раунде
+    prizeTeamIds?: string[];
   }>(),
   {
     currentTeamId: '',
     eliminatedTeamIds: () => [],
     scores: () => ({}),
+    prizeTeamIds: () => [],
   },
 );
 </script>
@@ -127,6 +138,11 @@ withDefaults(
 .board-team-strip__team--eliminated {
   text-decoration: line-through;
   opacity: 0.35;
+}
+
+/* Забрала приз — вышла из раунда, но не проиграла: приглушена без зачёркивания (спека 006, FR-14) */
+.board-team-strip__team--prize {
+  text-decoration: none;
 }
 
 @keyframes board-team-strip-hop {

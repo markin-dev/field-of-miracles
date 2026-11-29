@@ -66,6 +66,29 @@
         <p v-if="!isSpinning && sectorLabel !== ''" class="round-view__sector">Выпало: {{ sectorLabel }}</p>
       </div>
 
+      <!-- Приз: выбор команды (спека 006, FR-2, FR-10) -->
+      <div v-if="canChoosePrize" class="round-view__choice">
+        <button class="round-view__choice-button" type="button" @click="dispatch({ type: 'takePrize' })">Забрать приз</button>
+
+        <button class="round-view__choice-button round-view__choice-button--secondary" type="button" @click="dispatch({ type: 'declinePrize' })">
+          Отказаться — буква за {{ GAME_CONFIG.prizeLetterValue }}
+        </button>
+      </div>
+
+      <!-- Снежок: в кого бросаем (спека 006, FR-7, FR-10) -->
+      <div v-if="canThrowSnowball" class="round-view__choice">
+        <button
+          v-for="team in snowballTargets"
+          :key="team.id"
+          class="round-view__choice-button round-view__choice-button--secondary"
+          type="button"
+          data-test="snowball-target"
+          @click="dispatch({ type: 'throwSnowball', targetTeamId: team.id })"
+        >
+          «{{ team.name }}» — {{ state.scores[team.id]?.round ?? 0 }}
+        </button>
+      </div>
+
       <PultAlphabet :named-letters="round.namedLetters" :is-disabled="!canNameLetter" @letter="nameLetter" />
 
       <div class="round-view__actions">
@@ -136,9 +159,16 @@ const isWaiting = computed(() => !isRoundOver.value && !isSpinning.value);
 const canSpin = computed(() => isWaiting.value && turnPhase.value === 'spin');
 const canNameLetter = computed(() => isWaiting.value && turnPhase.value === 'letter');
 const canOpenCell = computed(() => isWaiting.value && turnPhase.value === 'cell');
+const canChoosePrize = computed(() => isWaiting.value && turnPhase.value === 'prize');
+const canThrowSnowball = computed(() => isWaiting.value && turnPhase.value === 'snowball');
 
-// Слово — только после вращения (спека 005, FR-4)
-const canGuess = computed(() => isWaiting.value && turnPhase.value !== 'spin');
+// Слово — только после вращения, вместо буквы или номера клетки (спека 005, FR-4; спека 006, FR-2)
+const canGuess = computed(() => isWaiting.value && (turnPhase.value === 'letter' || turnPhase.value === 'cell'));
+
+// Снежок — в другую команду с очками раунда, в том числе выбывшую (спека 006, FR-7)
+const snowballTargets = computed(() =>
+  props.state.teams.filter(({ id }) => id !== round.value?.currentTeamId && (props.state.scores[id]?.round ?? 0) > 0),
+);
 
 const turnHint = computed(() => getTurnHint(shownState.value));
 const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
@@ -353,6 +383,30 @@ onBeforeUnmount(() => {
   font-size: 26px;
   font-weight: 800;
   color: var(--gold);
+}
+
+.round-view__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.round-view__choice-button {
+  padding: 14px 22px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1200;
+  cursor: pointer;
+  background: var(--gold);
+  border: none;
+  border-radius: 12px;
+}
+
+.round-view__choice-button--secondary {
+  color: var(--text);
+  background: var(--night-400);
 }
 
 .round-view__actions {

@@ -26,8 +26,6 @@ export const getSectorLabel = (sector: Sector): string => {
       return 'ПЛЮС';
     case 'prize':
       return 'ПРИЗ';
-    case 'greeting':
-      return 'ПОЗДРАВЛЕНИЕ';
     case 'snowball':
       return 'СНЕЖОК';
   }
@@ -54,8 +52,6 @@ export const getSectorColors = ({ sector, index }: { sector: Sector; index: numb
       return { fill: '#14a3a3', text: '#ffffff' };
     case 'prize':
       return { fill: '#7b3fbf', text: '#ffffff' };
-    case 'greeting':
-      return { fill: '#e0569b', text: '#ffffff' };
     case 'snowball':
       return { fill: '#e8f3ff', text: '#1d3f8a' };
   }

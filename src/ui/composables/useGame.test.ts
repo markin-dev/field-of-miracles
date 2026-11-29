@@ -27,6 +27,8 @@ const PLAYING_STATE: GameState = {
     outcome: null,
     lastSpin: null,
     phase: 'spin',
+    prizeTeamIds: [],
+    lastSnowball: null,
   },
   playedQuestionIndexes: [0],
   startedTeamIds: ['team-1'],

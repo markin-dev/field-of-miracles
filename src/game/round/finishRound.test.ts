@@ -20,6 +20,8 @@ const FAKE_STATE: GameState = {
     outcome: null,
     lastSpin: null,
     phase: 'letter',
+    prizeTeamIds: [],
+    lastSnowball: null,
   },
   scores: {
     'team-1': { total: 1000, round: 300 },

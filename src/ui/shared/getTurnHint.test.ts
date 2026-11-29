@@ -12,6 +12,8 @@ const FAKE_ROUND: RoundState = {
   outcome: null,
   lastSpin: null,
   phase: 'spin',
+  prizeTeamIds: [],
+  lastSnowball: null,
 };
 
 const FAKE_STATE: GameState = {
@@ -60,7 +62,27 @@ describe('getTurnHint', () => {
       expected: 'Банкрот у «Ёлочки»: очки раунда сгорели. Крутит «Снежинки»',
     },
     { title: 'zero of previous team', round: { currentTeamId: 'team-2' }, sector: 'zero', expected: 'Ноль у «Ёлочки». Крутит «Снежинки»' },
-    { title: 'prize', round: {}, sector: 'prize', expected: 'Сектор «ПРИЗ»: «Ёлочки» крутит снова' },
+    {
+      title: 'prize choice',
+      round: { phase: 'prize' },
+      sector: 'prize',
+      expected: '«Ёлочки»: Приз! Забрать приз и выйти из раунда или играть букву за 1000',
+    },
+    { title: 'declined prize', round: { phase: 'letter' }, sector: 'prize', expected: '«Ёлочки»: назовите букву или слово — 1000 за каждую букву' },
+    {
+      title: 'prize taken by previous team',
+      round: { currentTeamId: 'team-2', prizeTeamIds: ['team-1'] },
+      sector: 'prize',
+      expected: '«Ёлочки» забрали приз. Крутит «Снежинки»',
+    },
+    { title: 'snowball choice', round: { phase: 'snowball' }, sector: 'snowball', expected: '«Ёлочки»: Снежок! В кого бросаем?' },
+    {
+      title: 'thrown snowball',
+      round: { lastSnowball: { fromTeamId: 'team-1', targetTeamId: 'team-2', amount: 300 } },
+      sector: 'snowball',
+      expected: 'Снежок: «Ёлочки» забрали 300 у «Снежинки». Крутите барабан',
+    },
+    { title: 'snowball without target', round: {}, sector: 'snowball', expected: 'Снежок: бросать не в кого. «Ёлочки»: крутите барабан' },
     { title: 'spin after guessed letter', round: {}, sector: '500', expected: '«Ёлочки»: крутите барабан' },
     { title: 'finished round', round: { outcome: { kind: 'noWinner' } }, expected: '' },
   ] satisfies HintCase[])('Should hint for $title', ({ round, sector, expected }) => {

@@ -12,7 +12,9 @@ import { pickIndex } from './pickIndex';
 
 export type RoundAction = Extract<
   GameAction,
-  { type: 'nameLetter' | 'passTurn' | 'guessWord' | 'revealWord' | 'spinWheel' | 'openCell' }
+  {
+    type: 'nameLetter' | 'passTurn' | 'guessWord' | 'revealWord' | 'spinWheel' | 'openCell' | 'takePrize' | 'declinePrize' | 'throwSnowball';
+  }
 >;
 
 type RoundStep = {
@@ -35,6 +37,14 @@ const setRoundPoints = ({ state, round }: RoundStep, points: number): GameState 
 
   return { ...state, scores: { ...state.scores, [round.currentTeamId]: { ...score, round: points } } };
 };
+
+const getTeamRoundPoints = (state: GameState, teamId: string): number => (state.scores[teamId] ?? ZERO_SCORE).round;
+
+// Снежок бросают в другую команду с очками раунда, в том числе выбывшую (спека 006, FR-7, Q3)
+const isSnowballTarget = ({ state, round }: RoundStep, teamId: string): boolean =>
+  teamId !== round.currentTeamId &&
+  state.teams.some(({ id }) => id === teamId) &&
+  getTeamRoundPoints(state, teamId) > 0;
 
 const getAnswer = ({ state, round }: RoundStep): string => state.questionSet.questions[round.questionIndex].answer;
 
@@ -59,11 +69,12 @@ const getPhaseAfterSpin = (sector: Sector): RoundState['phase'] => {
       return 'letter';
     case 'plus':
       return 'cell';
+    case 'prize':
+      return 'prize';
+    case 'snowball':
+      return 'snowball';
     case 'bankrupt':
     case 'zero':
-    case 'prize':
-    case 'greeting':
-    case 'snowball':
       return 'spin';
   }
 };
@@ -82,6 +93,7 @@ const spinWheel = (step: RoundStep, random: SpinRandom): GameState => {
       ...step.round,
       lastSpin: { id, sectorIndex, offsetRoll, turnsRoll, teamId: step.round.currentTeamId },
       phase: getPhaseAfterSpin(sector),
+      lastSnowball: null,
     },
   );
 
@@ -90,6 +102,9 @@ const spinWheel = (step: RoundStep, random: SpinRandom): GameState => {
       return passTurn(toStep(setRoundPoints(spun, 0), spun.round));
     case 'zero':
       return passTurn(spun);
+    case 'snowball':
+      // Бросать не в кого — команда сразу крутит снова (спека 006, FR-9)
+      return spun.state.teams.some(({ id }) => isSnowballTarget(spun, id)) ? spun.state : updateRound(spun, { phase: 'spin' });
     default:
       return spun.state;
   }
@@ -106,6 +121,11 @@ const getPointsForLetter = ({ step, sector, cellCount }: { step: RoundStep; sect
 
   if (sector.kind === 'points') {
     return points + sector.value * cellCount;
+  }
+
+  // Отказ от приза — буква по 1000 за клетку (спека 006, FR-5)
+  if (sector.kind === 'prize') {
+    return points + GAME_CONFIG.prizeLetterValue * cellCount;
   }
 
   // ×2: удваиваем сколько есть, при нуле — минимум (docs/product.md, Q4)
@@ -157,8 +177,8 @@ const openCell = (step: RoundStep, cellNumber: number): GameState => {
 const guessWord = (step: RoundStep, isCorrect: boolean): GameState => {
   const { state, round } = step;
 
-  // Слово — только после вращения, вместо буквы или номера клетки (спека 005, FR-4)
-  if (round.phase === 'spin') {
+  // Слово — только после вращения, вместо буквы или номера клетки (спека 005, FR-4); на выборе Приза и Снежка — нельзя (спека 006)
+  if (round.phase !== 'letter' && round.phase !== 'cell') {
     return state;
   }
 
@@ -174,6 +194,48 @@ const guessWord = (step: RoundStep, isCorrect: boolean): GameState => {
   return nextTeamId === null
     ? finishRound({ state: eliminated.state, outcome: { kind: 'noWinner' } })
     : updateRound(eliminated, { currentTeamId: nextTeamId, phase: 'spin' });
+};
+
+// Приз: команда уходит из раунда со своими очками, ход — следующей (спека 006, FR-3, FR-4)
+const takePrize = (step: RoundStep): GameState => {
+  const { state, round } = step;
+  const eliminatedTeamIds = [...round.eliminatedTeamIds, round.currentTeamId];
+  const nextTeamId = getNextTeamId({ teams: state.teams, currentTeamId: round.currentTeamId, eliminatedTeamIds });
+
+  const withPrize = toStep(state, {
+    ...round,
+    eliminatedTeamIds,
+    prizeTeamIds: [...round.prizeTeamIds, round.currentTeamId],
+  });
+
+  return nextTeamId === null
+    ? finishRound({ state: withPrize.state, outcome: { kind: 'noWinner' } })
+    : updateRound(withPrize, { currentTeamId: nextTeamId, phase: 'spin' });
+};
+
+// Снежок: до 300 очков раунда соперника переходят бросившей команде; общий счёт не трогается (спека 006, FR-8)
+const throwSnowball = (step: RoundStep, targetTeamId: string): GameState => {
+  if (!isSnowballTarget(step, targetTeamId)) {
+    return step.state;
+  }
+
+  const { state, round } = step;
+  const targetScore = state.scores[targetTeamId] ?? ZERO_SCORE;
+  const amount = Math.min(GAME_CONFIG.snowballAmount, targetScore.round);
+
+  const scores = {
+    ...state.scores,
+    [targetTeamId]: { ...targetScore, round: targetScore.round - amount },
+  };
+
+  const thrown = toStep({ ...state, scores }, round);
+  const scored = setRoundPoints(thrown, getRoundPoints(thrown) + amount);
+
+  return toStep(scored, {
+    ...round,
+    phase: 'spin',
+    lastSnowball: { fromTeamId: round.currentTeamId, targetTeamId, amount },
+  }).state;
 };
 
 export const applyRoundAction = (state: GameState, action: RoundAction): GameState => {
@@ -195,6 +257,12 @@ export const applyRoundAction = (state: GameState, action: RoundAction): GameSta
       return openCell(step, action.cellNumber);
     case 'guessWord':
       return guessWord(step, action.isCorrect);
+    case 'takePrize':
+      return round.phase === 'prize' ? takePrize(step) : state;
+    case 'declinePrize':
+      return round.phase === 'prize' ? updateRound(step, { phase: 'letter' }) : state;
+    case 'throwSnowball':
+      return round.phase === 'snowball' ? throwSnowball(step, action.targetTeamId) : state;
     case 'passTurn':
       return passTurn(step);
     case 'revealWord':

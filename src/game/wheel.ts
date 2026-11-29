@@ -2,7 +2,8 @@ import type { Sector } from './types';
 
 const points = (value: number): Sector => ({ kind: 'points', value });
 
-// По часовой стрелке. Специальные разнесены: между любыми двумя — хотя бы один сектор очков (спека 004, FR-2)
+// По часовой стрелке. Специальные разнесены: между любыми двумя — хотя бы один сектор очков (спека 004, FR-2).
+// «Поздравления» нет — 17 секторов (спека 006, FR-17)
 export const WHEEL_SECTORS: Sector[] = [
   points(500),
   { kind: 'bankrupt' },
@@ -21,5 +22,4 @@ export const WHEEL_SECTORS: Sector[] = [
   points(100),
   { kind: 'snowball' },
   points(400),
-  { kind: 'greeting' },
 ];

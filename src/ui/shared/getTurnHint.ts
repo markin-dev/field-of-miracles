@@ -1,6 +1,6 @@
+import { GAME_CONFIG } from '@/game/config';
 import type { GameState } from '@/game/types';
 import { WHEEL_SECTORS } from '@/game/wheel';
-import { getSectorLabel } from './sectorView';
 
 // Подсказка ведущему: чего ждём от ходящей команды (спека 005, FR-14)
 export const getTurnHint = (state: GameState): string => {
@@ -16,13 +16,27 @@ export const getTurnHint = (state: GameState): string => {
   const sector = spin === null ? undefined : WHEEL_SECTORS[spin.sectorIndex];
 
   if (round.phase === 'letter') {
-    return sector?.kind === 'points'
-      ? `«${teamName}»: назовите букву или слово — ${sector.value} за каждую букву`
-      : `«${teamName}»: назовите букву или слово — очки раунда ×2`;
+    switch (sector?.kind) {
+      case 'points':
+        return `«${teamName}»: назовите букву или слово — ${sector.value} за каждую букву`;
+      // После отказа от приза (спека 006, FR-10)
+      case 'prize':
+        return `«${teamName}»: назовите букву или слово — ${GAME_CONFIG.prizeLetterValue} за каждую букву`;
+      default:
+        return `«${teamName}»: назовите букву или слово — очки раунда ×2`;
+    }
   }
 
   if (round.phase === 'cell') {
     return `«${teamName}»: назовите номер клетки или слово`;
+  }
+
+  if (round.phase === 'prize') {
+    return `«${teamName}»: Приз! Забрать приз и выйти из раунда или играть букву за ${GAME_CONFIG.prizeLetterValue}`;
+  }
+
+  if (round.phase === 'snowball') {
+    return `«${teamName}»: Снежок! В кого бросаем?`;
   }
 
   const isOtherTeamSpin = spin !== null && spin.teamId !== round.currentTeamId;
@@ -35,9 +49,16 @@ export const getTurnHint = (state: GameState): string => {
     return `Ноль у «${getTeamName(spin.teamId)}». Крутит «${teamName}»`;
   }
 
-  // Приз, Поздравление, Снежок — до шагов 006–007 просто крутят снова (спека 005, Q5)
-  if (sector !== undefined && ['prize', 'greeting', 'snowball'].includes(sector.kind) && !isOtherTeamSpin) {
-    return `Сектор «${getSectorLabel(sector)}»: «${teamName}» крутит снова`;
+  if (sector?.kind === 'prize' && isOtherTeamSpin && round.prizeTeamIds.includes(spin.teamId)) {
+    return `«${getTeamName(spin.teamId)}» забрали приз. Крутит «${teamName}»`;
+  }
+
+  if (sector?.kind === 'snowball' && !isOtherTeamSpin) {
+    const snowball = round.lastSnowball;
+
+    return snowball === null
+      ? `Снежок: бросать не в кого. «${teamName}»: крутите барабан`
+      : `Снежок: «${teamName}» забрали ${snowball.amount} у «${getTeamName(snowball.targetTeamId)}». Крутите барабан`;
   }
 
   return `«${teamName}»: крутите барабан`;

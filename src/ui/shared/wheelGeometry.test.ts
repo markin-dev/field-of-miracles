@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Spin } from '@/game/types';
 import { getSectorAtRotation, getWheelRotation } from './wheelGeometry';
 
-const SECTOR_COUNT = 18;
+const SECTOR_COUNT = 17;
 const ROLLS = [0, 0.37, 0.5, 0.99, 1];
 const PREVIOUS_ROTATIONS = [0, 123.4, 5000];
 
@@ -48,7 +48,7 @@ describe('getSectorAtRotation', () => {
     [0, 0],
     [-10, 0],
     [-25, 1],
-    [10, 17],
+    [10, 16],
     [-370, 0],
   ] satisfies [number, number][])('Should find sector under pointer at rotation %s', (rotation, expected) => {
     expect(getSectorAtRotation({ rotation, sectorCount: SECTOR_COUNT })).toBe(expected);

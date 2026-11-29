@@ -12,6 +12,8 @@ const FAKE_ROUND: RoundState = {
   outcome: null,
   lastSpin: null,
   phase: 'spin',
+  prizeTeamIds: [],
+  lastSnowball: null,
 };
 
 const FAKE_STATE: GameState = {
@@ -60,6 +62,15 @@ const afterSpin = ({ label, round = {}, score }: { label: string; round?: Partia
   spinCount: 1,
 });
 
+// Вращение на «Снежок»: команда выбирает соперника; у второй команды roundPoints очков раунда
+const atSnowball = (roundPoints: number): GameState => ({
+  ...afterSpin({ label: 'snowball', round: { phase: 'snowball' } }),
+  scores: { ...FAKE_STATE.scores, 'team-2': { total: 0, round: roundPoints } },
+});
+
+// Вращение на «Приз»: команда выбирает
+const PRIZE_STATE = afterSpin({ label: 'prize', round: { phase: 'prize' } });
+
 // Псевдослучайные числа 0…1 (генератор Парка — Миллера) — повторяемо, без случайности в тестах
 const createRolls = (count: number): number[] => {
   const generator = { seed: 12345 };
@@ -86,8 +97,7 @@ describe('applyRoundAction', () => {
       ['500', 'letter'],
       ['double', 'letter'],
       ['plus', 'cell'],
-      ['prize', 'spin'],
-      ['greeting', 'spin'],
+      ['prize', 'prize'],
       ['snowball', 'spin'],
     ] satisfies [string, RoundState['phase']][])('Should wait for next step after sector %s', (label, expected) => {
       const { round } = applyRoundAction(FAKE_STATE, { type: 'spinWheel', random: spinTo(label) });
@@ -107,6 +117,24 @@ describe('applyRoundAction', () => {
       expect([scores['team-1'], round?.currentTeamId]).toEqual([{ total: 1000, round: 300 }, 'team-2']);
     });
 
+    it('Should wait for snowball target when other team has round points', () => {
+      const state: GameState = { ...FAKE_STATE, scores: { ...FAKE_STATE.scores, 'team-2': { total: 0, round: 500 } } };
+      const { round } = applyRoundAction(state, { type: 'spinWheel', random: spinTo('snowball') });
+
+      expect(round?.phase).toBe('snowball');
+    });
+
+    it('Should forget last snowball on next spin', () => {
+      const state: GameState = {
+        ...FAKE_STATE,
+        round: { ...FAKE_ROUND, lastSnowball: { fromTeamId: 'team-1', targetTeamId: 'team-2', amount: 300 } },
+      };
+
+      const { round } = applyRoundAction(state, { type: 'spinWheel', random: spinTo('500') });
+
+      expect(round?.lastSnowball).toBeNull();
+    });
+
     it('Should not spin while team must name letter', () => {
       const state = afterSpin({ label: '500' });
 
@@ -114,14 +142,14 @@ describe('applyRoundAction', () => {
     });
 
     it('Should pick every sector about equally often', () => {
-      const counts = createRolls(18000).reduce<number[]>((result, roll) => {
+      const counts = createRolls(WHEEL_SECTORS.length * 1000).reduce<number[]>((result, roll) => {
         const sectorIndex = applyRoundAction(FAKE_STATE, {
           type: 'spinWheel',
           random: { sectorRoll: roll, offsetRoll: 0, turnsRoll: 0 },
         }).round?.lastSpin?.sectorIndex;
 
         return result.map((count, index) => (index === sectorIndex ? count + 1 : count));
-      }, Array.from({ length: 18 }, () => 0));
+      }, Array.from({ length: WHEEL_SECTORS.length }, () => 0));
 
       expect(counts.every((count) => count >= 900 && count <= 1100)).toBe(true);
     });
@@ -136,6 +164,12 @@ describe('applyRoundAction', () => {
       const { round, scores } = applyRoundAction(afterSpin({ label: '500' }), { type: 'nameLetter', letter: 'О' });
 
       expect([scores['team-1'], round?.phase, round?.currentTeamId]).toEqual([{ total: 1000, round: 1300 }, 'spin', 'team-1']);
+    });
+
+    it('Should add 1000 for every opened cell after declined prize', () => {
+      const { scores } = applyRoundAction(afterSpin({ label: 'prize' }), { type: 'nameLetter', letter: 'О' });
+
+      expect(scores['team-1']).toEqual({ total: 1000, round: 2300 });
     });
 
     it('Should pass turn when letter is missing', () => {
@@ -218,6 +252,15 @@ describe('applyRoundAction', () => {
       expect([round?.outcome, scores['team-1']]).toEqual([{ kind: 'won', teamId: 'team-1' }, { total: 2300, round: 0 }]);
     });
 
+    it.each([
+      ['prize', 'prize'],
+      ['snowball', 'snowball'],
+    ] satisfies [string, RoundState['phase']][])('Should not accept word while team chooses on %s', (label, phase) => {
+      const state = afterSpin({ label, round: { phase } });
+
+      expect(applyRoundAction(state, { type: 'guessWord', isCorrect: true })).toBe(state);
+    });
+
     it('Should eliminate team and pass turn when word is wrong', () => {
       const { round } = applyRoundAction(afterSpin({ label: '500' }), { type: 'guessWord', isCorrect: false });
 
@@ -229,6 +272,101 @@ describe('applyRoundAction', () => {
       const { round } = applyRoundAction(state, { type: 'guessWord', isCorrect: false });
 
       expect(round?.outcome).toEqual({ kind: 'noWinner' });
+    });
+  });
+
+  describe('prize', () => {
+    it.each([
+      ['letter', { type: 'nameLetter', letter: 'О' }],
+      ['cell', { type: 'openCell', cellNumber: 1 }],
+      ['word', { type: 'guessWord', isCorrect: true }],
+    ] satisfies [string, RoundAction][])('Should not accept %s before team chooses', (_title, action) => {
+      expect(applyRoundAction(PRIZE_STATE, action)).toBe(PRIZE_STATE);
+    });
+
+    it('Should eliminate team with prize and pass turn', () => {
+      const { round } = applyRoundAction(PRIZE_STATE, { type: 'takePrize' });
+
+      expect([round?.eliminatedTeamIds, round?.prizeTeamIds, round?.currentTeamId, round?.phase]).toEqual([
+        ['team-1'],
+        ['team-1'],
+        'team-2',
+        'spin',
+      ]);
+    });
+
+    it('Should end round without winner when last team takes prize', () => {
+      const state = afterSpin({ label: 'prize', round: { phase: 'prize', eliminatedTeamIds: ['team-2', 'team-3'] } });
+
+      expect(applyRoundAction(state, { type: 'takePrize' }).round?.outcome).toEqual({ kind: 'noWinner' });
+    });
+
+    it('Should move round points of prize team to total at round end', () => {
+      const state = afterSpin({ label: 'prize', round: { phase: 'prize', eliminatedTeamIds: ['team-2', 'team-3'] } });
+
+      expect(applyRoundAction(state, { type: 'takePrize' }).scores['team-1']).toEqual({ total: 1300, round: 0 });
+    });
+
+    it('Should play letter for 1000 when team declines prize', () => {
+      const { round } = applyRoundAction(PRIZE_STATE, { type: 'declinePrize' });
+
+      expect([round?.phase, round?.currentTeamId]).toEqual(['letter', 'team-1']);
+    });
+
+    it.each([
+      ['takePrize', { type: 'takePrize' }],
+      ['declinePrize', { type: 'declinePrize' }],
+    ] satisfies [string, RoundAction][])('Should ignore %s outside prize choice', (_title, action) => {
+      const state = afterSpin({ label: '500' });
+
+      expect(applyRoundAction(state, action)).toBe(state);
+    });
+  });
+
+  describe('throwSnowball', () => {
+    it.each([
+      [500, { total: 0, round: 200 }, { total: 1000, round: 600 }],
+      [120, { total: 0, round: 0 }, { total: 1000, round: 420 }],
+    ] satisfies [number, TeamScore, TeamScore][])('Should take snowball from team with %s round points', (points, target, thrower) => {
+      const { scores } = applyRoundAction(atSnowball(points), { type: 'throwSnowball', targetTeamId: 'team-2' });
+
+      expect([scores['team-2'], scores['team-1']]).toEqual([target, thrower]);
+    });
+
+    it('Should remember snowball and let team spin again', () => {
+      const { round } = applyRoundAction(atSnowball(500), { type: 'throwSnowball', targetTeamId: 'team-2' });
+
+      expect([round?.lastSnowball, round?.phase, round?.currentTeamId]).toEqual([
+        { fromTeamId: 'team-1', targetTeamId: 'team-2', amount: 300 },
+        'spin',
+        'team-1',
+      ]);
+    });
+
+    it('Should hit eliminated team too', () => {
+      const state: GameState = {
+      ...afterSpin({ label: 'snowball', round: { phase: 'snowball', eliminatedTeamIds: ['team-2'] } }),
+      scores: { ...FAKE_STATE.scores, 'team-2': { total: 0, round: 500 } },
+    };
+
+
+      expect(applyRoundAction(state, { type: 'throwSnowball', targetTeamId: 'team-2' }).scores['team-2'].round).toBe(200);
+    });
+
+    it.each([
+      ['self', 'team-1'],
+      ['unknown team', 'team-9'],
+      ['team without round points', 'team-3'],
+    ] satisfies [string, string][])('Should ignore snowball at %s', (_title, targetTeamId) => {
+      const state = atSnowball(500);
+
+      expect(applyRoundAction(state, { type: 'throwSnowball', targetTeamId })).toBe(state);
+    });
+
+    it('Should ignore snowball outside snowball choice', () => {
+      const state = afterSpin({ label: '500' });
+
+      expect(applyRoundAction(state, { type: 'throwSnowball', targetTeamId: 'team-2' })).toBe(state);
     });
   });
 

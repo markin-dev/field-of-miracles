@@ -36,6 +36,9 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
     case 'revealWord':
     case 'spinWheel':
     case 'openCell':
+    case 'takePrize':
+    case 'declinePrize':
+    case 'throwSnowball':
       return applyRoundAction(state, action);
     case 'nextRound':
       return startNextRound(state, action.random);

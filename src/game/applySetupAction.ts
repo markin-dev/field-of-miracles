@@ -82,6 +82,9 @@ export const applySetupAction = (state: GameState, action: GameAction): GameStat
     case 'revealWord':
     case 'spinWheel':
     case 'openCell':
+    case 'takePrize':
+    case 'declinePrize':
+    case 'throwSnowball':
     case 'nextRound':
     case 'finishGame':
     case 'newGame':

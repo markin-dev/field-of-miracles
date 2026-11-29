@@ -9,9 +9,9 @@ const FAKE_TEAMS: Team[] = [
   { id: 'team-2', name: 'Шишки' },
 ];
 
-const createWrapper = (currentTeamId: string): ReturnType<typeof mount> =>
+const createWrapper = (currentTeamId: string, prizeTeamIds: string[] = []): ReturnType<typeof mount> =>
   mount(BoardTeamStrip, {
-    props: { teams: FAKE_TEAMS, currentTeamId },
+    props: { teams: FAKE_TEAMS, currentTeamId, prizeTeamIds },
   });
 
 const getCurrentFlags = (wrapper: ReturnType<typeof mount>): boolean[] =>
@@ -32,5 +32,12 @@ describe('BoardTeamStrip', () => {
     await wrapper.setProps({ currentTeamId: 'team-2' });
 
     expect(getCurrentFlags(wrapper)).toEqual([false, true]);
+  });
+
+  it('Should show prize instead of round points for team with prize', () => {
+    const wrapper = createWrapper('team-2', ['team-1']);
+    const hasPrize = wrapper.findAll('[data-test="team-card"]').map((card) => card.find('[data-test="team-prize"]').exists());
+
+    expect(hasPrize).toEqual([true, false]);
   });
 });

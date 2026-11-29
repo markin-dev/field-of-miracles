@@ -7,6 +7,8 @@ type GameConfig = {
   wordBonus: number;
   doubleMinimum: number;
   historyLimit: number;
+  prizeLetterValue: number;
+  snowballAmount: number;
 };
 
 export const GAME_CONFIG: GameConfig = {
@@ -22,4 +24,8 @@ export const GAME_CONFIG: GameConfig = {
   doubleMinimum: 100,
   // Сколько шагов назад можно отменить (спека 005, Q4)
   historyLimit: 50,
+  // Отказ от приза — буква по самому дорогому номиналу (docs/product.md, Q3)
+  prizeLetterValue: 1000,
+  // Снежок забирает до стольких очков раунда (docs/product.md, Q12)
+  snowballAmount: 300,
 };

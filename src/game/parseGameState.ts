@@ -8,6 +8,7 @@ import type {
   QuestionSource,
   RoundOutcome,
   RoundState,
+  Snowball,
   Spin,
   Team,
   TeamScore,
@@ -61,7 +62,16 @@ const isSpin = (value: unknown): value is Spin | null =>
     isRoll(value.turnsRoll) &&
     typeof value.teamId === 'string');
 
-const isPhase = (value: unknown): value is TurnPhase => value === 'spin' || value === 'letter' || value === 'cell';
+const PHASES: string[] = ['spin', 'letter', 'cell', 'prize', 'snowball'];
+
+const isPhase = (value: unknown): value is TurnPhase => typeof value === 'string' && PHASES.includes(value);
+
+const isSnowball = (value: unknown): value is Snowball | null =>
+  value === null ||
+  (isRecord(value) &&
+    typeof value.fromTeamId === 'string' &&
+    typeof value.targetTeamId === 'string' &&
+    isCount(value.amount));
 
 // Очки раунда могут стать любыми целыми (×2), но не отрицательными
 const isTeamScore = (value: unknown): value is TeamScore =>
@@ -79,7 +89,8 @@ const isRound = (value: unknown): value is RoundState | null => {
     return false;
   }
 
-  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome, lastSpin, phase } = value;
+  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome, lastSpin, phase, prizeTeamIds, lastSnowball } =
+    value;
 
   return (
     isCount(questionIndex) &&
@@ -88,7 +99,9 @@ const isRound = (value: unknown): value is RoundState | null => {
     isStringList(namedLetters) &&
     isOutcome(outcome) &&
     isSpin(lastSpin) &&
-    isPhase(phase)
+    isPhase(phase) &&
+    isStringList(prizeTeamIds) &&
+    isSnowball(lastSnowball)
   );
 };
 
@@ -97,7 +110,7 @@ const isTeamList = (value: unknown): value is Team[] =>
 
 // Сохранение могло испортиться или остаться от старой версии — тогда игра начинается с чистой подготовки
 export const parseGameState = (value: unknown): GameState | null => {
-  if (!isRecord(value) || value.version !== 4) {
+  if (!isRecord(value) || value.version !== 5) {
     return null;
   }
 
@@ -135,7 +148,7 @@ export const parseGameState = (value: unknown): GameState | null => {
   }
 
   return {
-    version: 4,
+    version: 5,
     stage,
     teams,
     nextTeamNumber,

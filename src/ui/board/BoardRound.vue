@@ -29,6 +29,7 @@
       :current-team-id="isRoundOver ? '' : round.currentTeamId"
       :eliminated-team-ids="round.eliminatedTeamIds"
       :scores="shownState.scores"
+      :prize-team-ids="round.prizeTeamIds"
     />
 
     <BoardAlphabet :named-letters="round.namedLetters" />

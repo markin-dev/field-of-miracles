@@ -5,8 +5,8 @@ import { WHEEL_SECTORS } from './wheel';
 const isSpecial = (sector: Sector): boolean => sector.kind !== 'points';
 
 describe('WHEEL_SECTORS', () => {
-  it('Should have 18 sectors', () => {
-    expect(WHEEL_SECTORS).toHaveLength(18);
+  it('Should have 17 sectors', () => {
+    expect(WHEEL_SECTORS).toHaveLength(17);
   });
 
   it('Should have every points value once', () => {
@@ -18,7 +18,7 @@ describe('WHEEL_SECTORS', () => {
   it('Should have every special sector once', () => {
     const kinds = WHEEL_SECTORS.filter(isSpecial).map(({ kind }) => kind);
 
-    expect([...kinds].sort()).toEqual(['bankrupt', 'double', 'greeting', 'plus', 'prize', 'snowball', 'zero']);
+    expect([...kinds].sort()).toEqual(['bankrupt', 'double', 'plus', 'prize', 'snowball', 'zero']);
   });
 
   it('Should not put special sectors next to each other around the wheel', () => {
