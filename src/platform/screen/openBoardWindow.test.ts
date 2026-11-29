@@ -14,6 +14,9 @@ const createBoardWindow = (): Window => {
 
   vi.spyOn(window, 'open').mockReturnValue(boardWindow);
 
+  // Без заглушки happy-dom реально грузит адрес, и ошибка сети может прилететь после теста
+  vi.spyOn(boardWindow.location, 'href', 'set').mockImplementation(() => undefined);
+
   return boardWindow;
 };
 
