@@ -1,10 +1,5 @@
 <template>
-  <div
-    ref="root"
-    class="board-screen"
-    :class="{ 'board-screen--cursor-hidden': isCursorHidden }"
-    @click="enterFullscreen"
-  >
+  <div ref="root" class="board-screen" :class="{ 'board-screen--cursor-hidden': isCursorHidden }">
     <BoardStage>
       <div class="board-screen__scene" :class="{ 'board-screen__scene--round': state.stage === 'playing' }">
         <BoardRound v-if="state.stage === 'playing'" :state="state" />
@@ -18,10 +13,13 @@
           <BoardTitle :class="{ 'board-screen__title': state.teams.length > 0 }" />
           <BoardTeams v-if="state.teams.length > 0" :teams="state.teams" />
         </template>
-
-        <p v-if="!isFullscreen" class="board-screen__hint">Кликните, чтобы развернуть на весь экран</p>
       </div>
     </BoardStage>
+
+    <!-- Служебная кнопка поверх сцены, в зал не показывается (спека 001, ревизия 2) -->
+    <button v-if="!isFullscreen" class="board-screen__fullscreen" type="button" @click="enterFullscreen">
+      На весь экран
+    </button>
   </div>
 </template>
 
@@ -70,6 +68,7 @@ onBeforeUnmount(() => {
 .board-screen {
   position: fixed;
   inset: 0;
+  user-select: none;
 }
 
 .board-screen--cursor-hidden {
@@ -85,7 +84,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 40px 80px 140px;
+  padding: 40px 80px;
   overflow: hidden;
   background:
     radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.8) 0 2px, transparent 3px),
@@ -113,15 +112,31 @@ onBeforeUnmount(() => {
   color: #f4f6fb;
 }
 
-/* NFR-1 шага 001: не меньше 1/20 высоты сцены (54 px) */
-.board-screen__hint {
-  position: absolute;
-  bottom: 48px;
-  left: 0;
-  width: 100%;
-  margin: 0;
-  font-size: 54px;
-  text-align: center;
-  color: rgba(244, 246, 251, 0.7);
+/* Размер в пикселях окна, а не сцены: кнопка не масштабируется вместе с табло */
+.board-screen__fullscreen {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f4f6fb;
+  cursor: pointer;
+  background: rgba(20, 34, 72, 0.85);
+  border: 1px solid rgba(255, 215, 94, 0.6);
+  border-radius: 8px;
+  opacity: 0.75;
+}
+
+.board-screen__fullscreen:hover {
+  opacity: 1;
+}
+
+/* Курсор спрятан — кнопка тоже не мешает, пока мышь не шевельнулась */
+.board-screen--cursor-hidden .board-screen__fullscreen {
+  opacity: 0;
 }
 </style>
