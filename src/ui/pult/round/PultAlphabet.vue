@@ -52,12 +52,12 @@ const emit = defineEmits<{
 }
 
 .pult-alphabet__letter:hover:not(:disabled) {
-  background: #ffd75e;
+  background: var(--gold);
 }
 
 .pult-alphabet__letter:disabled {
   cursor: default;
   color: #5a6a94;
-  background: #1a2a55;
+  background: var(--night-600);
 }
 </style>

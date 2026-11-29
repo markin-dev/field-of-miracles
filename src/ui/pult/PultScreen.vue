@@ -1,5 +1,9 @@
 <template>
   <main class="pult-screen">
+    <div class="pult-screen__garland">
+      <Garland :count="GARLAND_BULBS" />
+    </div>
+
     <header class="pult-screen__header">
       <h1 class="pult-screen__title">Пульт ведущего</h1>
 
@@ -41,11 +45,15 @@ import { openBoardWindow } from '@/platform/screen/openBoardWindow';
 import { useConfirm } from '@/ui/composables/useConfirm';
 import { useGame } from '@/ui/composables/useGame';
 import { useUndoKey } from '@/ui/composables/useUndoKey';
+import Garland from '@/ui/shared/Garland.vue';
 import { BOARD_HASH } from '@/ui/shared/getScreen';
 import ConfirmDialog from './ConfirmDialog.vue';
 import FinishedView from './finished/FinishedView.vue';
 import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
+
+// Неподвижная гирлянда-полоска: на пульте ничего не мигает (спека 010, FR-12)
+const GARLAND_BULBS = 24;
 
 const { state, canUndo, dispatch, undo, init, destroy } = useGame();
 const { request, ask, confirm, cancel } = useConfirm();
@@ -72,6 +80,13 @@ onBeforeUnmount(() => {
   padding: 32px;
 }
 
+/* Во всю ширину окна, поверх отступов пульта */
+.pult-screen__garland {
+  --garland-height: 30px;
+
+  margin: -32px -32px 12px;
+}
+
 .pult-screen__header {
   display: flex;
   align-items: center;
@@ -96,9 +111,9 @@ onBeforeUnmount(() => {
   font: inherit;
   font-size: 18px;
   font-weight: 600;
-  color: #f4f6fb;
+  color: var(--text);
   cursor: pointer;
-  background: #2c4280;
+  background: var(--night-400);
   border: none;
   border-radius: 12px;
 }
@@ -115,12 +130,12 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: #1a1200;
   cursor: pointer;
-  background: #ffd75e;
+  background: var(--gold);
   border: none;
   border-radius: 12px;
 }
 
 .pult-screen__button:hover {
-  background: #ffe48f;
+  background: var(--gold-light);
 }
 </style>

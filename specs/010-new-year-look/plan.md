@@ -42,6 +42,7 @@ const scatter = ({ count, seed }: { count: number; seed: number }): ScatterPoint
 
 // ui/board/getFlipDelays.ts — номер клетки → задержка переворота, мс
 type FlipParams = {
+  current: Record<number, number>; // задержки, которые табло показывает сейчас
   isSameRound: boolean;          // тот же раунд (номер раунда и вопрос не сменились)
   previousOpen: number[];        // номера открытых клеток до
   nextOpen: number[];            // после
@@ -49,7 +50,7 @@ type FlipParams = {
 };
 const getFlipDelays = (params: FlipParams): Record<number, number> => ...;
 // новые открытые клетки по возрастанию номера (слева направо): 0, 150, 300…;
-// другой раунд или ничего нового (в т. ч. отмена) → {}
+// другой раунд → {}; ничего нового (отмена, передача хода) → current, чтобы не оборвать идущий переворот
 
 // ui/board/isRoundJustWon.ts
 const isRoundJustWon = ({ previous, next }: { previous: GameState; next: GameState }): boolean => ...;

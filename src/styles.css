@@ -1,3 +1,28 @@
+/* Новогодняя палитра — одна на табло и пульт (спека 010) */
+:root {
+  --night-950: #040816;
+  --night-900: #070e26;
+  --night-800: #0b1530;
+  --night-700: #121f42;
+  --night-600: #1a2a55;
+  --night-500: #22356b;
+  --night-400: #2c4280;
+  --gold: #ffd75e;
+  --gold-light: #fff3c4;
+  --gold-dark: #b8860b;
+  --red: #c8323c;
+  --red-dark: #8a1c24;
+  --green: #2f8f4e;
+  --green-dark: #1b5e33;
+  --ice-light: #bfe3ff;
+  --ice: #5b9be0;
+  --ice-dark: #1d4f9a;
+  --snow: #fffaf0;
+  --snow-shade: #dde9f6;
+  --text: #f4f6fb;
+  --text-muted: #8fa3d6;
+}
+
 *,
 *::before,
 *::after {
@@ -13,6 +38,6 @@ body,
 
 body {
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background: #0b1530;
-  color: #f4f6fb;
+  background: var(--night-800);
+  color: var(--text);
 }

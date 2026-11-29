@@ -166,9 +166,9 @@ const downloadExample = (): void => {
   padding: 10px 16px;
   font: inherit;
   font-size: 16px;
-  color: #f4f6fb;
+  color: var(--text);
   cursor: pointer;
-  background: #2c4280;
+  background: var(--night-400);
   border: none;
   border-radius: 10px;
 }
@@ -176,7 +176,7 @@ const downloadExample = (): void => {
 .questions-panel__button--primary {
   font-weight: 600;
   color: #1a1200;
-  background: #ffd75e;
+  background: var(--gold);
 }
 
 .questions-panel__file {
@@ -222,6 +222,6 @@ const downloadExample = (): void => {
 .questions-panel__answer {
   margin-left: 12px;
   font-weight: 700;
-  color: #ffd75e;
+  color: var(--gold);
 }
 </style>

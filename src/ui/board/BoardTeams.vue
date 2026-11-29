@@ -38,7 +38,9 @@ defineProps<{
   color: #fff7e0;
   text-align: center;
   overflow-wrap: anywhere;
-  background: rgba(255, 255, 255, 0.08);
+  /* Как карточки команд в раунде: синие с золотой каймой (спека 010, FR-8) */
+  background-color: rgba(38, 86, 176, 0.6);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%);
   border: 3px solid rgba(255, 215, 94, 0.6);
   border-radius: 24px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);

@@ -1,18 +1,29 @@
 <template>
   <div ref="root" class="board-screen" :class="{ 'board-screen--cursor-hidden': isCursorHidden }">
     <BoardStage>
-      <div class="board-screen__scene" :class="{ 'board-screen__scene--round': state.stage === 'playing' }">
-        <BoardRound v-if="state.stage === 'playing'" :state="state" />
+      <div class="board-screen__scene">
+        <!-- Украшения позади содержимого: небо, сугробы с ветками (кроме раунда), снег (спека 010) -->
+        <BoardSky />
+        <BoardWinterScene v-if="state.stage !== 'playing'" />
+        <BoardSnow :count="state.stage === 'playing' ? ROUND_SNOWFLAKES : SPLASH_SNOWFLAKES" />
 
-        <template v-else-if="state.stage === 'finished'">
-          <BoardTitle class="board-screen__title" />
-          <p class="board-screen__finished">Игра окончена</p>
-        </template>
+        <div class="board-screen__content" :class="{ 'board-screen__content--round': state.stage === 'playing' }">
+          <BoardRound v-if="state.stage === 'playing'" :state="state" />
 
-        <template v-else>
-          <BoardTitle :class="{ 'board-screen__title': state.teams.length > 0 }" />
-          <BoardTeams v-if="state.teams.length > 0" :teams="state.teams" />
-        </template>
+          <template v-else-if="state.stage === 'finished'">
+            <BoardTitle class="board-screen__title" />
+            <p class="board-screen__finished">Игра окончена</p>
+          </template>
+
+          <template v-else>
+            <BoardTitle :class="{ 'board-screen__title': state.teams.length > 0 }" />
+            <BoardTeams v-if="state.teams.length > 0" :teams="state.teams" />
+          </template>
+        </div>
+
+        <div class="board-screen__garland">
+          <Garland :count="GARLAND_BULBS" is-blinking />
+        </div>
       </div>
     </BoardStage>
 
@@ -28,12 +39,22 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { useFullscreen } from '@/ui/composables/useFullscreen';
 import { useGame } from '@/ui/composables/useGame';
 import { useIdleCursor } from '@/ui/composables/useIdleCursor';
+import Garland from '@/ui/shared/Garland.vue';
 import BoardRound from './BoardRound.vue';
 import BoardStage from './BoardStage.vue';
 import BoardTeams from './BoardTeams.vue';
 import BoardTitle from './BoardTitle.vue';
+import BoardSky from './decor/BoardSky.vue';
+import BoardSnow from './decor/BoardSnow.vue';
+import BoardWinterScene from './decor/BoardWinterScene.vue';
 
 const CURSOR_IDLE_MS = 2000;
+
+// Спека 010, Q2: в раунде снег реже, чтобы не отвлекал
+const ROUND_SNOWFLAKES = 60;
+const SPLASH_SNOWFLAKES = 120;
+// Лампочка каждые 60 px сцены
+const GARLAND_BULBS = 32;
 
 const root = useTemplateRef<HTMLElement>('root');
 
@@ -75,8 +96,16 @@ onBeforeUnmount(() => {
   cursor: none;
 }
 
-/* Заглушка новогоднего фона до шага 010: ночное небо и редкие звёзды */
 .board-screen__scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--night-900);
+}
+
+/* Содержимое — над украшениями */
+.board-screen__content {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -85,19 +114,19 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   padding: 40px 80px;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.8) 0 2px, transparent 3px),
-    radial-gradient(circle at 78% 12%, rgba(255, 255, 255, 0.7) 0 2px, transparent 3px),
-    radial-gradient(circle at 88% 64%, rgba(255, 255, 255, 0.6) 0 2px, transparent 3px),
-    radial-gradient(circle at 24% 76%, rgba(255, 255, 255, 0.6) 0 2px, transparent 3px),
-    radial-gradient(circle at 55% 8%, rgba(255, 255, 255, 0.5) 0 2px, transparent 3px),
-    radial-gradient(ellipse at 50% 35%, #1f3a7a 0%, #0f1f4a 45%, #070e26 100%);
 }
 
 /* Раунд сам раскладывает всю сцену (BoardRound) */
-.board-screen__scene--round {
+.board-screen__content--round {
   padding: 0;
+}
+
+/* Гирлянда по верхнему краю — на всех экранах (спека 010, FR-3) */
+.board-screen__garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
 }
 
 /* Табличка уже в блоке названия; отступ — под её опущенный левый край и воздух до карточек команд */
@@ -109,7 +138,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 120px;
   font-weight: 800;
-  color: #f4f6fb;
+  color: var(--text);
 }
 
 /* Размер в пикселях окна, а не сцены: кнопка не масштабируется вместе с табло */

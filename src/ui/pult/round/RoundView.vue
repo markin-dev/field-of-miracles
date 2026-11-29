@@ -234,15 +234,15 @@ onBeforeUnmount(() => {
 .round-view__block {
   align-self: stretch;
   padding: 20px 24px;
-  background: #121f42;
-  border: 1px solid #22356b;
+  background: var(--night-700);
+  border: 1px solid var(--night-500);
   border-radius: 16px;
 }
 
 .round-view__round {
   margin: 0;
   font-size: 16px;
-  color: #8fa3d6;
+  color: var(--text-muted);
 }
 
 .round-view__question {
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
 }
 
 .round-view__answer-text {
-  color: #ffd75e;
+  color: var(--gold);
   letter-spacing: 1px;
 }
 
@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
 .round-view__team {
   padding: 8px 14px;
   font-size: 18px;
-  background: #1a2a55;
+  background: var(--night-600);
   border: 2px solid transparent;
   border-radius: 10px;
 }
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
 .round-view__team--current {
   color: #1a1200;
   font-weight: 700;
-  background: #ffd75e;
+  background: var(--gold);
 }
 
 .round-view__team--eliminated {
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
   margin: 0 0 16px;
   font-size: 24px;
   font-weight: 700;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .round-view__hint {
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
 }
 
 .round-view__hint--spinning {
-  color: #8fa3d6;
+  color: var(--text-muted);
 }
 
 .round-view__score {
@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: #1a1200;
   cursor: pointer;
-  background: #ffd75e;
+  background: var(--gold);
   border: none;
   border-radius: 12px;
 }
@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 26px;
   font-weight: 800;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .round-view__actions {
@@ -375,23 +375,23 @@ onBeforeUnmount(() => {
 }
 
 .round-view__action {
-  color: #f4f6fb;
-  background: #2c4280;
+  color: var(--text);
+  background: var(--green-dark);
 }
 
 .round-view__action--yes {
-  background: #2f8f4e;
+  background: var(--green);
 }
 
 .round-view__action--no {
-  background: #c8323c;
+  background: var(--red);
 }
 
 .round-view__primary {
   width: 100%;
   font-size: 22px;
   color: #1a1200;
-  background: #ffd75e;
+  background: var(--gold);
 }
 
 .round-view__reveal {

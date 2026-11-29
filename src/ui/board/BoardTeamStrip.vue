@@ -4,6 +4,7 @@
       v-for="team in teams"
       :key="team.id"
       class="board-team-strip__team"
+      data-test="team-card"
       :class="{
         'board-team-strip__team--current': team.id === currentTeamId,
         'board-team-strip__team--eliminated': eliminatedTeamIds.includes(team.id),
@@ -49,6 +50,7 @@ withDefaults(
 
 /* До 6 команд в ряд; всё не меньше 54 px, длинные названия — в две строки (спека 005, NFR-1) */
 .board-team-strip__team {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -58,9 +60,28 @@ withDefaults(
   padding: 8px 14px;
   color: #fff7e0;
   text-align: center;
-  background: rgba(255, 255, 255, 0.08);
-  border: 3px solid rgba(255, 215, 94, 0.35);
+  /* Синие с золотой каймой (спека 010, FR-8) */
+  background-color: rgba(38, 86, 176, 0.6);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%);
+  border: 3px solid rgba(255, 215, 94, 0.55);
   border-radius: 20px;
+  transition:
+    background-color 0.4s,
+    color 0.4s,
+    border-color 0.4s,
+    opacity 0.4s;
+}
+
+/* Свечение ходящей — прозрачностью слоя, а не анимацией тени: так дешевле (specs/010-new-year-look/plan.md) */
+.board-team-strip__team::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+  pointer-events: none;
+  border-radius: 24px;
+  box-shadow: 0 0 48px 10px rgba(255, 215, 94, 0.7);
+  opacity: 0;
+  transition: opacity 0.4s;
 }
 
 .board-team-strip__name {
@@ -80,26 +101,46 @@ withDefaults(
   font-size: 54px;
   font-weight: 700;
   line-height: 1.05;
-  color: #ffd75e;
+  color: var(--gold);
 }
 
 .board-team-strip__round--empty {
   visibility: hidden;
 }
 
+/* Смена хода: свечение переходит, новая карточка коротко подпрыгивает (спека 010, FR-9) */
 .board-team-strip__team--current {
   color: #1a1200;
-  background: #ffd75e;
-  border-color: #fff3c4;
-  box-shadow: 0 0 40px rgba(255, 215, 94, 0.6);
+  background-color: var(--gold);
+  border-color: var(--gold-light);
+  animation: board-team-strip-hop 0.5s ease-out;
+}
+
+.board-team-strip__team--current::after {
+  opacity: 1;
 }
 
 .board-team-strip__team--current .board-team-strip__round {
-  color: #8a1c24;
+  color: var(--red-dark);
 }
 
 .board-team-strip__team--eliminated {
   text-decoration: line-through;
   opacity: 0.35;
+}
+
+@keyframes board-team-strip-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-16px);
+  }
+
+  70% {
+    transform: translateY(3px);
+  }
 }
 </style>

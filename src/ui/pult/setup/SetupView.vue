@@ -110,8 +110,8 @@ const removeTeam = async (team: Team): Promise<void> => {
 
 .setup-view__block {
   padding: 24px;
-  background: #121f42;
-  border: 1px solid #22356b;
+  background: var(--night-700);
+  border: 1px solid var(--night-500);
   border-radius: 16px;
 }
 
@@ -131,9 +131,9 @@ const removeTeam = async (team: Team): Promise<void> => {
   height: 48px;
   font: inherit;
   font-size: 24px;
-  color: #f4f6fb;
+  color: var(--text);
   cursor: pointer;
-  background: #2c4280;
+  background: var(--night-400);
   border: none;
   border-radius: 10px;
 }
@@ -152,7 +152,7 @@ const removeTeam = async (team: Team): Promise<void> => {
 
 .setup-view__hint {
   font-size: 16px;
-  color: #8fa3d6;
+  color: var(--text-muted);
 }
 
 .setup-view__start {
@@ -163,7 +163,7 @@ const removeTeam = async (team: Team): Promise<void> => {
   font-weight: 700;
   color: #1a1200;
   cursor: pointer;
-  background: #ffd75e;
+  background: var(--gold);
   border: none;
   border-radius: 12px;
 }

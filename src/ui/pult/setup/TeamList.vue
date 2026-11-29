@@ -89,7 +89,7 @@ watch(
   width: 28px;
   padding-top: 12px;
   font-size: 18px;
-  color: #8fa3d6;
+  color: var(--text-muted);
   text-align: right;
 }
 
@@ -102,14 +102,14 @@ watch(
   padding: 10px 14px;
   font: inherit;
   font-size: 18px;
-  color: #f4f6fb;
+  color: var(--text);
   background: #0f1c3d;
-  border: 2px solid #2c4280;
+  border: 2px solid var(--night-400);
   border-radius: 10px;
 }
 
 .team-list__input:focus {
-  border-color: #ffd75e;
+  border-color: var(--gold);
   outline: none;
 }
 
@@ -142,7 +142,7 @@ watch(
 .team-list__add {
   font-weight: 600;
   color: #1a1200;
-  background: #ffd75e;
+  background: var(--gold);
 }
 
 .team-list__add:disabled {
@@ -153,6 +153,6 @@ watch(
 .team-list__hint {
   margin: 8px 0 0;
   font-size: 14px;
-  color: #8fa3d6;
+  color: var(--text-muted);
 }
 </style>

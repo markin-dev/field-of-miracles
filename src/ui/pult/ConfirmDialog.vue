@@ -58,7 +58,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
   max-width: 520px;
   padding: 28px;
   background: #16244a;
-  border: 1px solid #2c4280;
+  border: 1px solid var(--night-400);
   border-radius: 16px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
@@ -89,12 +89,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
 }
 
 .confirm-dialog__cancel {
-  color: #f4f6fb;
-  background: #2c4280;
+  color: var(--text);
+  background: var(--night-400);
 }
 
 .confirm-dialog__confirm {
   color: #fff;
-  background: #c8323c;
+  background: var(--red);
 }
 </style>

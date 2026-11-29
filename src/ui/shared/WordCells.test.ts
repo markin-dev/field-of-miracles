@@ -11,6 +11,7 @@ type WrapperProps = {
   isAnswerVisible?: boolean;
   isNumbered?: boolean;
   isSelectable?: boolean;
+  flipDelays?: Record<number, number>;
 };
 
 const createWrapper = (props: WrapperProps): ReturnType<typeof mount> =>
@@ -56,5 +57,23 @@ describe('WordCells', () => {
     await wrapper.findAll('[data-test="word-cell"]')[1].trigger('click');
 
     expect(wrapper.emitted('select')).toBeUndefined();
+  });
+
+  describe('flip', () => {
+    it('Should flip open cell with a delay', () => {
+      const wrapper = createWrapper({ flipDelays: { 2: 150 } });
+
+      expect(wrapper.findAll('[data-test="word-cell"]')[1].attributes('style')).toContain('animation-delay: 150ms');
+    });
+
+    it('Should mark only open cells with delays for flipping', () => {
+      const wrapper = createWrapper({ flipDelays: { 1: 0, 2: 150 } });
+
+      const flipping = wrapper
+        .findAll('[data-test="word-cell"]')
+        .map((cell) => cell.classes().includes('word-cells__cell--flip'));
+
+      expect(flipping).toEqual([false, true, false, false]);
+    });
   });
 });

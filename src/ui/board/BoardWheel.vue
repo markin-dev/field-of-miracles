@@ -26,6 +26,25 @@
         </svg>
       </div>
 
+      <!-- Обод с лампочками неподвижен: огни бегут сами, а не вместе с диском (specs/010-new-year-look/plan.md) -->
+      <svg
+        class="board-wheel__rim"
+        :class="{ 'board-wheel__rim--running': phase === 'spinning' }"
+        viewBox="-520 -520 1040 1040"
+        aria-hidden="true"
+      >
+        <!-- Тёмно-красный обод с золотой каймой: на нём огни видны, на золоте — сливались; между лампочками и каймой — зазор -->
+        <circle r="502" fill="none" stroke="#6e1018" stroke-width="30" />
+        <circle r="487" fill="none" stroke="#ffd75e" stroke-width="3" />
+        <circle r="517" fill="none" stroke="#ffd75e" stroke-width="3" />
+
+        <!-- Ореол — второй круг, а не filter: фильтр на каждой мигающей лампочке дорог -->
+        <g v-for="bulb in RIM_BULBS" :key="bulb.index" class="board-wheel__bulb" :style="{ animationDelay: bulb.delay }">
+          <circle :cx="bulb.x" :cy="bulb.y" r="11" :fill="bulb.color" opacity="0.35" />
+          <circle :cx="bulb.x" :cy="bulb.y" r="8" :fill="bulb.color" />
+        </g>
+      </svg>
+
       <svg class="board-wheel__pointer" viewBox="0 0 80 90" aria-hidden="true">
         <path d="M4 4 H76 L40 86 Z" fill="#fff3c4" stroke="#b8860b" stroke-width="6" stroke-linejoin="round" />
       </svg>
@@ -50,6 +69,23 @@ const LABEL_FONT_SIZE = 57;
 // Подпись помещается между ступицей и ободом; длинная ужимается по длине, высота букв остаётся (NFR-2)
 const MAX_LABEL_LENGTH = 340;
 const CHAR_WIDTH_RATIO = 0.62;
+
+// Лампочки по ободу: во время вращения огонёк бежит по кругу за CHASE_S (спека 010, FR-5)
+const RIM_BULB_COUNT = 36;
+const RIM_RADIUS = 502;
+const CHASE_S = 1.2;
+
+const RIM_BULBS = Array.from({ length: RIM_BULB_COUNT }, (_, index) => {
+  const angle = (index / RIM_BULB_COUNT) * 2 * Math.PI;
+
+  return {
+    index,
+    x: RIM_RADIUS * Math.sin(angle),
+    y: -RIM_RADIUS * Math.cos(angle),
+    color: index % 2 === 0 ? '#fff6d8' : '#ffd75e',
+    delay: `${-((RIM_BULB_COUNT - index) / RIM_BULB_COUNT) * CHASE_S}s`,
+  };
+});
 
 const props = withDefaults(
   defineProps<{
@@ -120,6 +156,28 @@ const discStyle = computed(() => ({
 .board-wheel--visible {
   visibility: visible;
   opacity: 1;
+}
+
+/* Обод шире диска на 20 px с каждой стороны, масштаб тот же: 1040 единиц на 1000 px, как у диска 1000 на 960 */
+.board-wheel__rim {
+  position: absolute;
+  inset: -20px;
+}
+
+.board-wheel__rim--running .board-wheel__bulb {
+  animation: board-wheel-chase 1.2s linear infinite;
+}
+
+@keyframes board-wheel-chase {
+  0%,
+  20% {
+    opacity: 1;
+  }
+
+  30%,
+  100% {
+    opacity: 0.25;
+  }
 }
 
 /* NFR-2: барабан не меньше 3/4 высоты сцены */

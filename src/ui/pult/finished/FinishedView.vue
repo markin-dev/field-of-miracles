@@ -32,8 +32,8 @@ defineProps<{
 .finished-view__block {
   align-self: stretch;
   padding: 24px;
-  background: #121f42;
-  border: 1px solid #22356b;
+  background: var(--night-700);
+  border: 1px solid var(--night-500);
   border-radius: 16px;
 }
 
@@ -44,6 +44,6 @@ defineProps<{
 
 .finished-view__note {
   margin: 12px 0 0;
-  color: #8fa3d6;
+  color: var(--text-muted);
 }
 </style>

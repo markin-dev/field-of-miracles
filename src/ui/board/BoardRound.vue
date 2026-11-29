@@ -15,7 +15,12 @@
     </div>
 
     <div class="board-round__word">
-      <WordCells :words="words" :cell-size="layout.cellSize" :is-numbered="round.phase === 'cell' && !isRoundOver" />
+      <WordCells
+        :words="words"
+        :cell-size="layout.cellSize"
+        :is-numbered="round.phase === 'cell' && !isRoundOver"
+        :flip-delays="flipDelays"
+      />
     </div>
 
     <BoardTeamStrip
@@ -28,6 +33,8 @@
 
     <BoardAlphabet :named-letters="round.namedLetters" />
 
+    <BoardConfetti v-if="confettiCount > 0" :key="confettiCount" />
+
     <BoardWheel
       :phase="phase"
       :rotation="rotation"
@@ -38,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
 import { GAME_CONFIG } from '@/game/config';
@@ -50,13 +57,18 @@ import BoardAlphabet from './BoardAlphabet.vue';
 import BoardTeamStrip from './BoardTeamStrip.vue';
 import BoardTitle from './BoardTitle.vue';
 import BoardWheel from './BoardWheel.vue';
+import BoardConfetti from './decor/BoardConfetti.vue';
+import { getFlipDelays } from './getFlipDelays';
 import { getWordLayout } from './getWordLayout';
+import { isRoundJustWon } from './isRoundJustWon';
 
-// Зона слова в пикселях сцены — см. «Табло: раскладка» в specs/005-turns-scoring/plan.md
+// Зона слова в пикселях сцены — см. «Табло: раскладка» в specs/005-turns-scoring/plan.md и specs/010-new-year-look/plan.md
 const WORD_AREA_WIDTH = 1880;
-const WORD_AREA_HEIGHT = 270;
+const WORD_AREA_HEIGHT = 250;
 const MAX_CELL_SIZE = 150;
 const MIN_CELL_SIZE = 90;
+// Клетки одной буквы переворачиваются по очереди (спека 010, FR-7)
+const FLIP_STEP_MS = 150;
 
 const props = defineProps<{
   state: GameState;
@@ -91,6 +103,34 @@ const layout = computed(() =>
   }),
 );
 
+// Анимации — по показанному состоянию: во время вращения буквы не переворачиваются (спека 010, FR-11)
+const roundKey = computed(() => `${shownState.value.currentRound}:${round.value?.questionIndex ?? -1}`);
+
+const openCellNumbers = computed(() =>
+  words.value.flat().flatMap((cell) => (cell.kind === 'letter' && cell.isOpen ? [cell.number] : [])),
+);
+
+const flipDelays = ref<Record<number, number>>({});
+
+watch([roundKey, openCellNumbers], ([nextKey, nextOpen], [previousKey, previousOpen]) => {
+  flipDelays.value = getFlipDelays({
+    current: flipDelays.value,
+    isSameRound: nextKey === previousKey,
+    previousOpen,
+    nextOpen,
+    stepMs: FLIP_STEP_MS,
+  });
+});
+
+// Новый номер — новый показ конфетти, без таймеров
+const confettiCount = ref(0);
+
+watch(shownState, (next, previous) => {
+  if (isRoundJustWon({ previous, next })) {
+    confettiCount.value += 1;
+  }
+});
+
 const sectorLabel = computed(() => getSpinLabel(props.state.round?.lastSpin ?? null));
 
 const outcomeText = computed(() => {
@@ -124,7 +164,8 @@ onBeforeUnmount(() => {
   gap: 16px;
   width: 100%;
   height: 100%;
-  padding: 20px;
+  /* Сверху — место под гирлянду (спека 010, FR-3) */
+  padding: 44px 20px 20px;
 }
 
 .board-round__header {
