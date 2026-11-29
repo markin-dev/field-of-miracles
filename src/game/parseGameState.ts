@@ -1,6 +1,18 @@
 import { GAME_CONFIG } from './config';
 import { WHEEL_SECTORS } from './wheel';
-import type { GameStage, GameState, Question, QuestionSet, QuestionSource, RoundOutcome, RoundState, Spin, Team } from './types';
+import type {
+  GameStage,
+  GameState,
+  Question,
+  QuestionSet,
+  QuestionSource,
+  RoundOutcome,
+  RoundState,
+  Spin,
+  Team,
+  TeamScore,
+  TurnPhase,
+} from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,7 +58,17 @@ const isSpin = (value: unknown): value is Spin | null =>
     isCount(value.sectorIndex) &&
     value.sectorIndex < WHEEL_SECTORS.length &&
     isRoll(value.offsetRoll) &&
-    isRoll(value.turnsRoll));
+    isRoll(value.turnsRoll) &&
+    typeof value.teamId === 'string');
+
+const isPhase = (value: unknown): value is TurnPhase => value === 'spin' || value === 'letter' || value === 'cell';
+
+// Очки раунда могут стать любыми целыми (×2), но не отрицательными
+const isTeamScore = (value: unknown): value is TeamScore =>
+  isRecord(value) && isCount(value.total) && isCount(value.round);
+
+const isScores = (value: unknown): value is Record<string, TeamScore> =>
+  isRecord(value) && Object.values(value).every(isTeamScore);
 
 const isRound = (value: unknown): value is RoundState | null => {
   if (value === null) {
@@ -57,7 +79,7 @@ const isRound = (value: unknown): value is RoundState | null => {
     return false;
   }
 
-  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome, lastSpin } = value;
+  const { questionIndex, currentTeamId, eliminatedTeamIds, namedLetters, outcome, lastSpin, phase } = value;
 
   return (
     isCount(questionIndex) &&
@@ -65,7 +87,8 @@ const isRound = (value: unknown): value is RoundState | null => {
     isStringList(eliminatedTeamIds) &&
     isStringList(namedLetters) &&
     isOutcome(outcome) &&
-    isSpin(lastSpin)
+    isSpin(lastSpin) &&
+    isPhase(phase)
   );
 };
 
@@ -74,7 +97,7 @@ const isTeamList = (value: unknown): value is Team[] =>
 
 // Сохранение могло испортиться или остаться от старой версии — тогда игра начинается с чистой подготовки
 export const parseGameState = (value: unknown): GameState | null => {
-  if (!isRecord(value) || value.version !== 3) {
+  if (!isRecord(value) || value.version !== 4) {
     return null;
   }
 
@@ -89,6 +112,7 @@ export const parseGameState = (value: unknown): GameState | null => {
     playedQuestionIndexes,
     startedTeamIds,
     spinCount,
+    scores,
   } = value;
 
   const isValid =
@@ -103,14 +127,15 @@ export const parseGameState = (value: unknown): GameState | null => {
     (round === null || round.questionIndex < questionSet.questions.length) &&
     isCountList(playedQuestionIndexes) &&
     isStringList(startedTeamIds) &&
-    isCount(spinCount);
+    isCount(spinCount) &&
+    isScores(scores);
 
   if (!isValid) {
     return null;
   }
 
   return {
-    version: 3,
+    version: 4,
     stage,
     teams,
     nextTeamNumber,
@@ -121,5 +146,6 @@ export const parseGameState = (value: unknown): GameState | null => {
     playedQuestionIndexes,
     startedTeamIds,
     spinCount,
+    scores,
   };
 };

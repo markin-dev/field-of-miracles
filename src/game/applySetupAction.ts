@@ -56,6 +56,7 @@ const startGame = (state: GameState, random: RoundRandom): GameState => {
       stage: 'playing',
       teams: state.teams.map((team) => ({ ...team, name: team.name.trim() })),
       currentRound: 1,
+      scores: Object.fromEntries(state.teams.map(({ id }) => [id, { total: 0, round: 0 }])),
     },
     random,
   });
@@ -80,6 +81,7 @@ export const applySetupAction = (state: GameState, action: GameAction): GameStat
     case 'guessWord':
     case 'revealWord':
     case 'spinWheel':
+    case 'openCell':
     case 'nextRound':
     case 'finishGame':
     case 'newGame':

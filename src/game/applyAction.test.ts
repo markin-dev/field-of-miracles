@@ -12,6 +12,7 @@ const FAKE_ROUND: RoundState = {
   namedLetters: [],
   outcome: null,
   lastSpin: null,
+  phase: 'spin',
 };
 
 const PLAYING_STATE: GameState = {
@@ -103,6 +104,7 @@ describe('applyAction', () => {
         round: null,
         playedQuestionIndexes: [],
         startedTeamIds: [],
+        scores: {},
       });
     });
   });

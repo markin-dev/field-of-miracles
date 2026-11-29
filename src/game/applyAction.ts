@@ -24,6 +24,7 @@ const startNewGame = (state: GameState): GameState => ({
   round: null,
   playedQuestionIndexes: [],
   startedTeamIds: [],
+  scores: {},
 });
 
 // Во время игры подготовка заморожена (спека 002, FR-20)
@@ -34,6 +35,7 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
     case 'guessWord':
     case 'revealWord':
     case 'spinWheel':
+    case 'openCell':
       return applyRoundAction(state, action);
     case 'nextRound':
       return startNextRound(state, action.random);

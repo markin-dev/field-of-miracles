@@ -58,12 +58,22 @@ export const useWheelSpin = ({ getSpin }: { getSpin: () => Spin | null }): UseWh
   };
 
   const handleSpin = (spin: Spin | null): void => {
-    if (spin === null || spin.id === tracker.lastSpinId) {
+    const spinId = spin?.id ?? null;
+
+    if (spinId === tracker.lastSpinId) {
       return;
     }
 
-    tracker.lastSpinId = spin.id;
-    startSpin(spin);
+    const isNewSpin = spin !== null && (tracker.lastSpinId === null || spin.id > tracker.lastSpinId);
+
+    tracker.lastSpinId = spinId;
+
+    // Отменённое вращение или новый раунд — барабан сразу на месте, без анимации (спека 005, FR-20)
+    if (isNewSpin) {
+      startSpin(spin);
+    } else {
+      showInstantly(spin);
+    }
   };
 
   const init = (): void => {

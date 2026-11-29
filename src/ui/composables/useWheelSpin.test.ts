@@ -5,8 +5,8 @@ import { getSectorAtRotation } from '@/ui/shared/wheelGeometry';
 import { RESULT_DURATION_MS, SPIN_DURATION_MS } from '@/ui/shared/wheelTiming';
 import { useWheelSpin } from './useWheelSpin';
 
-const FAKE_SPIN: Spin = { id: 3, sectorIndex: 7, offsetRoll: 0.5, turnsRoll: 0.5 };
-const NEXT_SPIN: Spin = { id: 4, sectorIndex: 2, offsetRoll: 0.1, turnsRoll: 0.9 };
+const FAKE_SPIN: Spin = { id: 3, sectorIndex: 7, offsetRoll: 0.5, turnsRoll: 0.5, teamId: 'team-1' };
+const NEXT_SPIN: Spin = { id: 4, sectorIndex: 2, offsetRoll: 0.1, turnsRoll: 0.9, teamId: 'team-2' };
 
 vi.useFakeTimers();
 
@@ -86,6 +86,32 @@ describe('useWheelSpin', () => {
       await spinAgain(spinRef);
 
       expect(phase.value).toBe('spinning');
+    });
+  });
+
+  describe('undone spin', () => {
+    it('Should place wheel at previous spin without animation', async () => {
+      const { spinRef, phase, isAnimated, rotation } = initWheel(NEXT_SPIN);
+
+      spinRef.value = FAKE_SPIN;
+      await nextTick();
+
+      expect([phase.value, isAnimated.value, getSectorAtRotation({ rotation: rotation.value, sectorCount: 18 })]).toEqual([
+        'hidden',
+        false,
+        7,
+      ]);
+    });
+
+    it('Should stop spinning when spin is undone during animation', async () => {
+      const { spinRef, phase } = initWheel(FAKE_SPIN);
+
+      await spinAgain(spinRef);
+      spinRef.value = FAKE_SPIN;
+      await nextTick();
+      vi.advanceTimersByTime(SPIN_DURATION_MS);
+
+      expect(phase.value).toBe('hidden');
     });
   });
 

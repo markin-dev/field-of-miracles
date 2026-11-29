@@ -15,8 +15,8 @@ describe('getSectorLabel', () => {
 
 describe('getSpinLabel', () => {
   it.each([
-    [{ id: 1, sectorIndex: 0, offsetRoll: 0, turnsRoll: 0 }, '500'],
-    [{ id: 1, sectorIndex: 1, offsetRoll: 0, turnsRoll: 0 }, 'БАНКРОТ'],
+    [{ id: 1, sectorIndex: 0, offsetRoll: 0, turnsRoll: 0, teamId: 'team-1' }, '500'],
+    [{ id: 1, sectorIndex: 1, offsetRoll: 0, turnsRoll: 0, teamId: 'team-1' }, 'БАНКРОТ'],
     [null, ''],
   ] satisfies [Spin | null, string][])('Should label spin %o as "%s"', (spin, expected) => {
     expect(getSpinLabel(spin)).toBe(expected);

@@ -8,21 +8,33 @@
         Ответ: <strong class="round-view__answer-text">{{ question.answer }}</strong>
       </p>
 
-      <WordCells class="round-view__word" :words="words" :cell-size="48" is-answer-visible is-numbered />
+      <WordCells
+        class="round-view__word"
+        :words="words"
+        :cell-size="48"
+        is-answer-visible
+        is-numbered
+        :is-selectable="canOpenCell"
+        @select="(cellNumber) => dispatch({ type: 'openCell', cellNumber })"
+      />
     </section>
 
     <section class="round-view__block">
       <ul class="round-view__teams">
         <li
-          v-for="team in state.teams"
+          v-for="team in shownState.teams"
           :key="team.id"
           class="round-view__team"
           :class="{
-            'round-view__team--current': !isRoundOver && team.id === round.currentTeamId,
-            'round-view__team--eliminated': round.eliminatedTeamIds.includes(team.id),
+            'round-view__team--current': !isRoundOver && team.id === shownRound?.currentTeamId,
+            'round-view__team--eliminated': shownRound?.eliminatedTeamIds.includes(team.id),
           }"
         >
           {{ team.name }}
+          <span class="round-view__score">
+            {{ shownState.scores[team.id]?.total ?? 0 }}
+            <template v-if="(shownState.scores[team.id]?.round ?? 0) > 0">(+{{ shownState.scores[team.id]?.round }})</template>
+          </span>
         </li>
       </ul>
     </section>
@@ -45,25 +57,29 @@
     </section>
 
     <section v-else class="round-view__block">
-      <div class="round-view__wheel">
-        <button class="round-view__spin" type="button" :disabled="isSpinning" @click="spinWheel">Крутить барабан</button>
+      <p class="round-view__hint" :class="{ 'round-view__hint--spinning': isSpinning }">
+        {{ isSpinning ? 'Барабан крутится…' : turnHint }}
+      </p>
 
-        <p v-if="isSpinning" class="round-view__sector round-view__sector--spinning">Барабан крутится…</p>
-        <p v-else-if="sectorLabel !== ''" class="round-view__sector">Выпало: {{ sectorLabel }}</p>
+      <div class="round-view__wheel">
+        <button class="round-view__spin" type="button" :disabled="!canSpin" @click="spinWheel">Крутить барабан</button>
+        <p v-if="!isSpinning && sectorLabel !== ''" class="round-view__sector">Выпало: {{ sectorLabel }}</p>
       </div>
 
-      <PultAlphabet :named-letters="round.namedLetters" @letter="nameLetter" />
+      <PultAlphabet :named-letters="round.namedLetters" :is-disabled="!canNameLetter" @letter="nameLetter" />
 
       <div class="round-view__actions">
-        <button class="round-view__action" type="button" @click="dispatch({ type: 'passTurn' })">Передать ход</button>
+        <button class="round-view__action" type="button" :disabled="isSpinning" @click="passTurn">Передать ход</button>
 
-        <template v-if="isGuessing">
+        <template v-if="isGuessing && canGuess">
           <button class="round-view__action round-view__action--yes" type="button" @click="guessWord(true)">Угадали</button>
           <button class="round-view__action round-view__action--no" type="button" @click="guessWord(false)">Не угадали</button>
           <button class="round-view__action" type="button" @click="isGuessing = false">Отмена</button>
         </template>
 
-        <button v-else class="round-view__action" type="button" @click="isGuessing = true">Слово целиком</button>
+        <button v-else class="round-view__action" type="button" :disabled="!canGuess" @click="isGuessing = true">
+          Слово целиком
+        </button>
       </div>
 
       <button class="round-view__reveal" type="button" @click="revealWord">Открыть слово и закончить раунд</button>
@@ -75,15 +91,18 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { GAME_CONFIG } from '@/game/config';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameAction, GameState } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import { useLetterKeys } from '@/ui/composables/useLetterKeys';
+import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useSpaceKey } from '@/ui/composables/useSpaceKey';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import NewGameButton from '@/ui/pult/NewGameButton.vue';
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { createSpinRandom } from '@/ui/shared/createSpinRandom';
+import { getTurnHint } from '@/ui/shared/getTurnHint';
 import { getSpinLabel } from '@/ui/shared/sectorView';
 import WordCells from '@/ui/shared/WordCells.vue';
 import PultAlphabet from './PultAlphabet.vue';
@@ -101,9 +120,28 @@ const props = withDefaults(
 );
 
 const isGuessing = ref(false);
+
+// Действия — по настоящему состоянию; очки и подсказка до остановки барабана — как до вращения (спека 005, FR-18)
 const round = computed(() => props.state.round);
+const wheel = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
+const isSpinning = computed(() => wheel.phase.value === 'spinning');
+const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => isSpinning.value });
+const shownState = revealed.revealedState;
+const shownRound = computed(() => shownState.value.round);
+
 const isRoundOver = computed(() => round.value !== null && round.value.outcome !== null);
 const isLastRound = computed(() => props.state.currentRound >= props.state.roundCount);
+const turnPhase = computed(() => round.value?.phase ?? 'spin');
+const isWaiting = computed(() => !isRoundOver.value && !isSpinning.value);
+const canSpin = computed(() => isWaiting.value && turnPhase.value === 'spin');
+const canNameLetter = computed(() => isWaiting.value && turnPhase.value === 'letter');
+const canOpenCell = computed(() => isWaiting.value && turnPhase.value === 'cell');
+
+// Слово — только после вращения (спека 005, FR-4)
+const canGuess = computed(() => isWaiting.value && turnPhase.value !== 'spin');
+
+const turnHint = computed(() => getTurnHint(shownState.value));
+const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
 
 const question = computed(() =>
   round.value === null ? null : props.state.questionSet.questions[round.value.questionIndex] ?? null,
@@ -124,17 +162,11 @@ const outcomeText = computed(() => {
 
   const winner = props.state.teams.find(({ id }) => id === outcome.teamId);
 
-  return `Отгадала команда «${winner?.name ?? ''}»`;
+  return `Отгадала команда «${winner?.name ?? ''}» (+${GAME_CONFIG.wordBonus})`;
 });
 
-const wheel = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
-const isSpinning = computed(() => wheel.phase.value === 'spinning');
-
-// Сектор показывается после остановки — одновременно с табло
-const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
-
 const spinWheel = (): void => {
-  if (!isSpinning.value && !isRoundOver.value) {
+  if (canSpin.value) {
     props.dispatch({ type: 'spinWheel', random: createSpinRandom() });
   }
 };
@@ -142,6 +174,11 @@ const spinWheel = (): void => {
 const nameLetter = (letter: string): void => {
   isGuessing.value = false;
   props.dispatch({ type: 'nameLetter', letter });
+};
+
+const passTurn = (): void => {
+  isGuessing.value = false;
+  props.dispatch({ type: 'passTurn' });
 };
 
 const guessWord = (isCorrect: boolean): void => {
@@ -162,22 +199,24 @@ const revealWord = async (): Promise<void> => {
 
 const letterKeys = useLetterKeys({
   onLetter: nameLetter,
-  isPaused: () => props.isKeyboardPaused || isRoundOver.value,
+  isPaused: () => props.isKeyboardPaused || !canNameLetter.value,
 });
 
 const spaceKey = useSpaceKey({
   onSpace: spinWheel,
-  isPaused: () => props.isKeyboardPaused || isRoundOver.value || isSpinning.value,
+  isPaused: () => props.isKeyboardPaused || !canSpin.value,
 });
 
 onMounted(() => {
   wheel.init();
+  revealed.init();
   letterKeys.init();
   spaceKey.init();
 });
 
 onBeforeUnmount(() => {
   wheel.destroy();
+  revealed.destroy();
   letterKeys.destroy();
   spaceKey.destroy();
 });
@@ -263,6 +302,28 @@ onBeforeUnmount(() => {
   color: #ffd75e;
 }
 
+.round-view__hint {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.round-view__hint--spinning {
+  color: #8fa3d6;
+}
+
+.round-view__score {
+  margin-left: 8px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.round-view__action:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
 .round-view__wheel {
   display: flex;
   align-items: center;
@@ -292,10 +353,6 @@ onBeforeUnmount(() => {
   font-size: 26px;
   font-weight: 800;
   color: #ffd75e;
-}
-
-.round-view__sector--spinning {
-  color: #8fa3d6;
 }
 
 .round-view__actions {

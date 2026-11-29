@@ -2,7 +2,21 @@
   <main class="pult-screen">
     <header class="pult-screen__header">
       <h1 class="pult-screen__title">Пульт ведущего</h1>
-      <button class="pult-screen__button" type="button" @click="openBoard">Открыть табло</button>
+
+      <div class="pult-screen__tools">
+        <button
+          v-if="state.stage !== 'setup'"
+          class="pult-screen__undo"
+          type="button"
+          :disabled="!canUndo"
+          title="Ctrl+Z"
+          @click="undo"
+        >
+          Отменить
+        </button>
+
+        <button class="pult-screen__button" type="button" @click="openBoard">Открыть табло</button>
+      </div>
     </header>
 
     <SetupView v-if="state.stage === 'setup'" :state="state" :dispatch="dispatch" :ask="ask" />
@@ -26,19 +40,30 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { openBoardWindow } from '@/platform/screen/openBoardWindow';
 import { useConfirm } from '@/ui/composables/useConfirm';
 import { useGame } from '@/ui/composables/useGame';
+import { useUndoKey } from '@/ui/composables/useUndoKey';
 import { BOARD_HASH } from '@/ui/shared/getScreen';
 import ConfirmDialog from './ConfirmDialog.vue';
 import FinishedView from './finished/FinishedView.vue';
 import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
 
-const { state, dispatch, init, destroy } = useGame();
+const { state, canUndo, dispatch, undo, init, destroy } = useGame();
 const { request, ask, confirm, cancel } = useConfirm();
 
 const openBoard = (): void => openBoardWindow(new URL(BOARD_HASH, window.location.href).href);
 
-onMounted(init);
-onBeforeUnmount(destroy);
+// Отмена — только во время игры; в подготовке опечатки правятся в полях (спека 005, Q4)
+const undoKey = useUndoKey({ onUndo: undo, isPaused: () => state.value.stage === 'setup' || request.value !== null });
+
+onMounted(() => {
+  init();
+  undoKey.init();
+});
+
+onBeforeUnmount(() => {
+  destroy();
+  undoKey.destroy();
+});
 </script>
 
 <style scoped>
@@ -59,6 +84,28 @@ onBeforeUnmount(destroy);
 .pult-screen__title {
   margin: 0;
   font-size: 32px;
+}
+
+.pult-screen__tools {
+  display: flex;
+  gap: 12px;
+}
+
+.pult-screen__undo {
+  padding: 12px 20px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: #f4f6fb;
+  cursor: pointer;
+  background: #2c4280;
+  border: none;
+  border-radius: 12px;
+}
+
+.pult-screen__undo:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 
 .pult-screen__button {

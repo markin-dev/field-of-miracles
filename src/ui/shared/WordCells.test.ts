@@ -7,9 +7,15 @@ import WordCells from './WordCells.vue';
 // «ЁЛКА» с названной Л: открыта вторая клетка
 const FAKE_WORDS = getWordCells({ answer: 'ЁЛКА', namedLetters: ['Л'], isRevealed: false });
 
-const createWrapper = ({ isAnswerVisible }: { isAnswerVisible: boolean }): ReturnType<typeof mount> =>
+type WrapperProps = {
+  isAnswerVisible?: boolean;
+  isNumbered?: boolean;
+  isSelectable?: boolean;
+};
+
+const createWrapper = (props: WrapperProps): ReturnType<typeof mount> =>
   mount(WordCells, {
-    props: { words: FAKE_WORDS, cellSize: 90, isAnswerVisible },
+    props: { words: FAKE_WORDS, cellSize: 90, ...props },
   });
 
 const getCellTexts = (wrapper: ReturnType<typeof mount>): string[] =>
@@ -28,5 +34,27 @@ describe('WordCells', () => {
     const wrapper = createWrapper({ isAnswerVisible: true });
 
     expect(getCellTexts(wrapper)).toEqual(['Ё', 'Л', 'К', 'А']);
+  });
+
+  it('Should show numbers of closed cells on board during plus', () => {
+    const wrapper = createWrapper({ isNumbered: true });
+
+    expect(getCellTexts(wrapper)).toEqual(['1', 'Л', '3', '4']);
+  });
+
+  it('Should emit number of clicked closed cell', async () => {
+    const wrapper = createWrapper({ isAnswerVisible: true, isSelectable: true });
+
+    await wrapper.findAll('[data-test="word-cell"]')[2].trigger('click');
+
+    expect(wrapper.emitted('select')).toEqual([[3]]);
+  });
+
+  it('Should ignore click on open cell', async () => {
+    const wrapper = createWrapper({ isAnswerVisible: true, isSelectable: true });
+
+    await wrapper.findAll('[data-test="word-cell"]')[1].trigger('click');
+
+    expect(wrapper.emitted('select')).toBeUndefined();
   });
 });

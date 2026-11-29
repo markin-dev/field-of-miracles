@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState } from '@/game/createInitialState';
 import type { GameState } from '@/game/types';
-import { GAME_STORAGE_KEY, useGame } from './useGame';
+import { GAME_STORAGE_KEY, HISTORY_STORAGE_KEY, useGame } from './useGame';
 
 const FAKE_STATE: GameState = {
   ...createInitialState(),
@@ -10,13 +10,40 @@ const FAKE_STATE: GameState = {
   nextTeamNumber: 2,
 };
 
-const initGame = (stored?: string): ReturnType<typeof useGame> => {
+const PLAYING_STATE: GameState = {
+  ...FAKE_STATE,
+  stage: 'playing',
+  teams: [
+    { id: 'team-1', name: 'Ёлочки' },
+    { id: 'team-2', name: 'Снежинки' },
+  ],
+  nextTeamNumber: 3,
+  currentRound: 1,
+  round: {
+    questionIndex: 0,
+    currentTeamId: 'team-1',
+    eliminatedTeamIds: [],
+    namedLetters: [],
+    outcome: null,
+    lastSpin: null,
+    phase: 'spin',
+  },
+  playedQuestionIndexes: [0],
+  startedTeamIds: ['team-1'],
+  scores: { 'team-1': { total: 0, round: 0 }, 'team-2': { total: 0, round: 0 } },
+};
+
+const initGame = (stored?: string, storedHistory?: string): ReturnType<typeof useGame> => {
   const game = useGame();
 
   localStorage.clear();
 
   if (stored !== undefined) {
     localStorage.setItem(GAME_STORAGE_KEY, stored);
+  }
+
+  if (storedHistory !== undefined) {
+    localStorage.setItem(HISTORY_STORAGE_KEY, storedHistory);
   }
 
   game.init();
@@ -60,6 +87,65 @@ describe('useGame', () => {
       dispatch({ type: 'addTeam' });
 
       expect(localStorage.getItem(GAME_STORAGE_KEY)).toBe(JSON.stringify(state.value));
+    });
+  });
+
+  describe('undo', () => {
+    it('Should return state before last action', () => {
+      const { state, dispatch, undo } = initGame(JSON.stringify(PLAYING_STATE));
+
+      dispatch({ type: 'passTurn' });
+      undo();
+
+      expect(state.value).toEqual(PLAYING_STATE);
+    });
+
+    it('Should undo several actions in a row', () => {
+      const { state, dispatch, undo } = initGame(JSON.stringify(PLAYING_STATE));
+
+      dispatch({ type: 'passTurn' });
+      dispatch({ type: 'passTurn' });
+      undo();
+      undo();
+
+      expect(state.value.round?.currentTeamId).toBe('team-1');
+    });
+
+    it('Should save undone state for board', () => {
+      const { dispatch, undo } = initGame(JSON.stringify(PLAYING_STATE));
+
+      dispatch({ type: 'passTurn' });
+      undo();
+
+      expect(localStorage.getItem(GAME_STORAGE_KEY)).toBe(JSON.stringify(PLAYING_STATE));
+    });
+
+    it('Should undo after reload', () => {
+      const first = initGame(JSON.stringify(PLAYING_STATE));
+
+      first.dispatch({ type: 'passTurn' });
+
+      const reloaded = useGame();
+
+      reloaded.init();
+      reloaded.undo();
+
+      expect(reloaded.state.value).toEqual(PLAYING_STATE);
+    });
+
+    it('Should have nothing to undo after new game', () => {
+      const { canUndo, dispatch } = initGame(JSON.stringify(PLAYING_STATE));
+
+      dispatch({ type: 'passTurn' });
+      dispatch({ type: 'newGame' });
+
+      expect(canUndo.value).toBe(false);
+    });
+
+    it('Should ignore broken history', () => {
+      const { canUndo } = initGame(JSON.stringify(PLAYING_STATE), JSON.stringify([PLAYING_STATE, { version: 0 }]));
+
+      expect(canUndo.value).toBe(false);
     });
   });
 

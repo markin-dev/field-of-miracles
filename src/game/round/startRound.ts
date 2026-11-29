@@ -31,6 +31,7 @@ export const startRound = ({ state, random }: StartRoundParams): GameState => {
       namedLetters: [],
       outcome: null,
       lastSpin: null,
+      phase: 'spin',
     },
     playedQuestionIndexes: [...state.playedQuestionIndexes, questionIndex],
     startedTeamIds: [...(isCycleOver ? [] : state.startedTeamIds), startingTeam.id],

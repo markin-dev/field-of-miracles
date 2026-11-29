@@ -3,7 +3,7 @@
     <header class="board-round__header">
       <BoardTitle is-compact />
       <div class="board-round__status">
-        <p class="board-round__number">Раунд {{ state.currentRound }} из {{ state.roundCount }}</p>
+        <p class="board-round__number">Раунд {{ shownState.currentRound }} из {{ shownState.roundCount }}</p>
         <!-- Пока барабан крутится, сектор не подписан — иначе итог виден раньше остановки -->
         <p v-if="sectorLabel !== '' && phase === 'hidden'" class="board-round__sector">Сектор: {{ sectorLabel }}</p>
       </div>
@@ -15,14 +15,15 @@
     </div>
 
     <div class="board-round__word">
-      <WordCells :words="words" :cell-size="layout.cellSize" />
+      <WordCells :words="words" :cell-size="layout.cellSize" :is-numbered="round.phase === 'cell' && !isRoundOver" />
     </div>
 
     <BoardTeamStrip
       class="board-round__teams"
-      :teams="state.teams"
+      :teams="shownState.teams"
       :current-team-id="isRoundOver ? '' : round.currentTeamId"
       :eliminated-team-ids="round.eliminatedTeamIds"
+      :scores="shownState.scores"
     />
 
     <BoardAlphabet :named-letters="round.namedLetters" />
@@ -31,7 +32,7 @@
       :phase="phase"
       :rotation="rotation"
       :is-animated="isAnimated"
-      :sector-index="round.lastSpin?.sectorIndex ?? -1"
+      :sector-index="state.round?.lastSpin?.sectorIndex ?? -1"
     />
   </div>
 </template>
@@ -40,6 +41,8 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
+import { GAME_CONFIG } from '@/game/config';
+import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import { getSpinLabel } from '@/ui/shared/sectorView';
 import WordCells from '@/ui/shared/WordCells.vue';
@@ -49,9 +52,9 @@ import BoardTitle from './BoardTitle.vue';
 import BoardWheel from './BoardWheel.vue';
 import { getWordLayout } from './getWordLayout';
 
-// Зона слова в пикселях сцены — см. «Раскладка табло» в specs/003-word-board/plan.md
+// Зона слова в пикселях сцены — см. «Табло: раскладка» в specs/005-turns-scoring/plan.md
 const WORD_AREA_WIDTH = 1880;
-const WORD_AREA_HEIGHT = 380;
+const WORD_AREA_HEIGHT = 270;
 const MAX_CELL_SIZE = 150;
 const MIN_CELL_SIZE = 90;
 
@@ -59,11 +62,17 @@ const props = defineProps<{
   state: GameState;
 }>();
 
-const round = computed(() => props.state.round);
+// Барабан крутится по настоящему состоянию, а всё остальное до остановки показывается как до вращения (спека 005, FR-18)
+const wheel = useWheelSpin({ getSpin: () => props.state.round?.lastSpin ?? null });
+const { phase, rotation, isAnimated } = wheel;
+
+const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => phase.value === 'spinning' });
+const shownState = revealed.revealedState;
+const round = computed(() => shownState.value.round);
 const isRoundOver = computed(() => round.value !== null && round.value.outcome !== null);
 
 const question = computed(() =>
-  round.value === null ? null : props.state.questionSet.questions[round.value.questionIndex] ?? null,
+  round.value === null ? null : shownState.value.questionSet.questions[round.value.questionIndex] ?? null,
 );
 
 const words = computed(() =>
@@ -82,9 +91,7 @@ const layout = computed(() =>
   }),
 );
 
-const { phase, rotation, isAnimated, init, destroy } = useWheelSpin({ getSpin: () => round.value?.lastSpin ?? null });
-
-const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));
+const sectorLabel = computed(() => getSpinLabel(props.state.round?.lastSpin ?? null));
 
 const outcomeText = computed(() => {
   const outcome = round.value?.outcome;
@@ -93,13 +100,20 @@ const outcomeText = computed(() => {
     return 'Слово никто не отгадал';
   }
 
-  const winner = props.state.teams.find(({ id }) => id === outcome.teamId);
+  const winner = shownState.value.teams.find(({ id }) => id === outcome.teamId);
 
-  return `Отгадала команда «${winner?.name ?? ''}»!`;
+  return `Отгадала команда «${winner?.name ?? ''}»! +${GAME_CONFIG.wordBonus}`;
 });
 
-onMounted(init);
-onBeforeUnmount(destroy);
+onMounted(() => {
+  wheel.init();
+  revealed.init();
+});
+
+onBeforeUnmount(() => {
+  wheel.destroy();
+  revealed.destroy();
+});
 </script>
 
 <style scoped>
@@ -143,7 +157,7 @@ onBeforeUnmount(destroy);
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 196px;
+  height: 180px;
   padding: 0 40px;
   text-align: center;
 }
@@ -175,6 +189,6 @@ onBeforeUnmount(destroy);
 }
 
 .board-round__teams {
-  height: 150px;
+  height: 260px;
 }
 </style>

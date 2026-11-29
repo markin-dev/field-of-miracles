@@ -41,6 +41,7 @@ describe('startRound', () => {
       namedLetters: [],
       outcome: null,
       lastSpin: null,
+      phase: 'spin',
     });
   });
 

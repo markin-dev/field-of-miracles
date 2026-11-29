@@ -45,6 +45,18 @@ export type Spin = {
   // Хранятся, чтобы барабан на обоих экранах остановился в одной и той же точке
   offsetRoll: number;
   turnsRoll: number;
+  // Кто крутил — для подсказки ведущему («Банкрот у «…»»)
+  teamId: string;
+};
+
+// spin — ждём вращения; letter — букву или слово (сектор очков, ×2); cell — номер клетки или слово (Плюс)
+export type TurnPhase = 'spin' | 'letter' | 'cell';
+
+export type TeamScore = {
+  // За прошлые раунды
+  total: number;
+  // В текущем раунде: сгорает на Банкроте, в конце раунда переходит в total
+  round: number;
 };
 
 export type RoundOutcome = { kind: 'won'; teamId: string } | { kind: 'noWinner' };
@@ -59,6 +71,7 @@ export type RoundState = {
   // null — раунд идёт; иначе слово открыто целиком
   outcome: RoundOutcome | null;
   lastSpin: Spin | null;
+  phase: TurnPhase;
 };
 
 // Пара чисел 0…1 от пульта: правила игры сами случайность не создают (docs/architecture.md, принцип 3)
@@ -69,7 +82,7 @@ export type RoundRandom = {
 
 export type GameState = {
   // При смене формата старое сохранение не подходит и заменяется начальным состоянием
-  version: 3;
+  version: 4;
   stage: GameStage;
   teams: Team[];
   // id команды — 'team-<n>': без случайности и не повторяется после удалений
@@ -84,6 +97,8 @@ export type GameState = {
   // Кто уже начинал раунд в текущем круге: начинающие не повторяются, пока не начнут все
   startedTeamIds: string[];
   spinCount: number;
+  // По id команды
+  scores: Record<string, TeamScore>;
 };
 
 export type GameAction =
@@ -98,6 +113,7 @@ export type GameAction =
   | { type: 'guessWord'; isCorrect: boolean }
   | { type: 'revealWord' }
   | { type: 'spinWheel'; random: SpinRandom }
+  | { type: 'openCell'; cellNumber: number }
   | { type: 'nextRound'; random: RoundRandom }
   | { type: 'finishGame' }
   | { type: 'newGame' };

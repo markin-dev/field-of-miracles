@@ -121,7 +121,14 @@ describe('applySetupAction', () => {
         namedLetters: [],
         outcome: null,
         lastSpin: null,
+        phase: 'spin',
       });
+    });
+
+    it('Should give every team zero score', () => {
+      const state = applySetupAction(SETUP_STATE, { type: 'startGame', random: FAKE_RANDOM });
+
+      expect(state.scores).toEqual({ 'team-1': { total: 0, round: 0 }, 'team-2': { total: 0, round: 0 } });
     });
 
     it('Should trim team names', () => {

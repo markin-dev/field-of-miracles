@@ -15,7 +15,7 @@ const CASES: RotationCase[] = Array.from({ length: SECTOR_COUNT }, (_, sectorInd
   ROLLS.flatMap((offsetRoll) =>
     ROLLS.flatMap((turnsRoll) =>
       PREVIOUS_ROTATIONS.map((previousRotation) => ({
-        spin: { id: 1, sectorIndex, offsetRoll, turnsRoll },
+        spin: { id: 1, sectorIndex, offsetRoll, turnsRoll, teamId: 'team-1' },
         previousRotation,
       })),
     ),

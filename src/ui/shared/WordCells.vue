@@ -7,13 +7,24 @@
         <span
           v-else
           class="word-cells__cell"
-          :class="{ 'word-cells__cell--open': cell.isOpen, 'word-cells__cell--hint': !cell.isOpen && isAnswerVisible }"
+          :class="{
+            'word-cells__cell--open': cell.isOpen,
+            'word-cells__cell--hint': !cell.isOpen && isAnswerVisible,
+            'word-cells__cell--selectable': isSelectable && !cell.isOpen,
+          }"
           :style="cellStyle"
           data-test="word-cell"
+          @click="select(cell)"
         >
-          <span v-if="isNumbered" class="word-cells__number">{{ cell.number }}</span>
+          <span v-if="isNumbered && isAnswerVisible" class="word-cells__number">{{ cell.number }}</span>
+
+          <!-- Табло во время «Плюса»: номер вместо закрытой буквы (спека 005, FR-17) -->
+          <span v-if="isNumbered && !isAnswerVisible && !cell.isOpen" class="word-cells__big-number" :style="bigNumberStyle">
+            {{ cell.number }}
+          </span>
+
           <!-- На табло закрытая буква не попадает даже в разметку (спека 003, AC-10) -->
-          {{ cell.isOpen || isAnswerVisible ? cell.letter : '' }}
+          <template v-else>{{ cell.isOpen || isAnswerVisible ? cell.letter : '' }}</template>
         </span>
       </template>
     </div>
@@ -32,12 +43,28 @@ const props = withDefaults(
     // Пульт: закрытые буквы видны бледно — ведущему
     isAnswerVisible?: boolean;
     isNumbered?: boolean;
+    // Пульт во время «Плюса»: закрытую клетку можно нажать
+    isSelectable?: boolean;
   }>(),
   {
     isAnswerVisible: false,
     isNumbered: false,
+    isSelectable: false,
   },
 );
+
+const emit = defineEmits<{
+  select: [cellNumber: number];
+}>();
+
+const select = (cell: WordCell): void => {
+  if (props.isSelectable && cell.kind === 'letter' && !cell.isOpen) {
+    emit('select', cell.number);
+  }
+};
+
+// Номер на табло — не мельче 54 px при клетке 90 px (docs/product.md, «Табло»)
+const bigNumberStyle = computed(() => ({ fontSize: `${Math.round(props.cellSize * 0.6)}px` }));
 
 const containerStyle = computed(() => ({
   columnGap: `${getWordGap(props.cellSize)}px`,
@@ -95,6 +122,20 @@ const cellStyle = computed(() => ({
   box-shadow: none;
 }
 
+.word-cells__cell--selectable {
+  cursor: pointer;
+  border-color: #fff3c4;
+}
+
+.word-cells__cell--selectable:hover {
+  background: #3a63c4;
+}
+
+.word-cells__big-number {
+  font-weight: 800;
+  color: #ffd75e;
+}
+
 .word-cells__number {
   position: absolute;
   top: 2px;
@@ -104,7 +145,21 @@ const cellStyle = computed(() => ({
   color: #8fa3d6;
 }
 
-.word-cells__cell--open .word-cells__number {
+.word-cells__cell--open .word-cells__cell--selectable {
+  cursor: pointer;
+  border-color: #fff3c4;
+}
+
+.word-cells__cell--selectable:hover {
+  background: #3a63c4;
+}
+
+.word-cells__big-number {
+  font-weight: 800;
+  color: #ffd75e;
+}
+
+.word-cells__number {
   color: #8a7a55;
 }
 </style>
