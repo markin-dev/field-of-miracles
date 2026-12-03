@@ -161,7 +161,8 @@ const nameLetter = (step: RoundStep, rawLetter: string): GameState => {
 };
 
 const openCell = (step: RoundStep, cellNumber: number): GameState => {
-  const cellLetter = getCellLetter({ answer: getAnswer(step), cellNumber });
+  const answer = getAnswer(step);
+  const cellLetter = getCellLetter({ answer, cellNumber });
 
   if (step.round.phase !== 'cell' || cellLetter === null) {
     return step.state;
@@ -173,9 +174,11 @@ const openCell = (step: RoundStep, cellNumber: number): GameState => {
     return step.state;
   }
 
-  // Буква клетки становится названной — открываются все такие клетки (specs/005-turns-scoring/plan.md)
+  const cellCount = countLetterCells({ answer, letter });
+  const scored = setRoundPoints(step, getRoundPoints(step) + GAME_CONFIG.plusLetterValue * cellCount);
+
   return continueAfterOpening(
-    toStep(step.state, { ...step.round, namedLetters: [...step.round.namedLetters, letter], phase: 'spin' }),
+    toStep(scored, { ...step.round, namedLetters: [...step.round.namedLetters, letter], phase: 'spin' }),
   );
 };
 

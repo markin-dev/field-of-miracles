@@ -31,7 +31,7 @@ export const getTurnHint = (state: GameState): string => {
   }
 
   if (round.phase === 'cell') {
-    return `«${teamName}»: назовите номер клетки или слово`;
+    return `«${teamName}»: назовите номер клетки или слово. За каждую открытую клетку — ${GAME_CONFIG.plusLetterValue} очков`;
   }
 
   if (round.phase === 'prize') {

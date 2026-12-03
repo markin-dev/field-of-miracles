@@ -1,7 +1,7 @@
 # 005: План реализации
 
 - **Статус:** Approved <!-- Draft | Approved -->
-- **Спека:** [spec.md](./spec.md) (ревизия 2)
+- **Спека:** [spec.md](./spec.md) (ревизия 4)
 
 ## Подход
 
@@ -15,7 +15,7 @@
 | Слой | Файл | Что появляется / меняется |
 |---|---|---|
 | `game` | `src/game/types.ts` | `TurnPhase`, `TeamScore`; `phase` в раунде, `teamId` во вращении, `scores` в игре; действие `openCell`; `version: 4` |
-| `game` | `src/game/config.ts` | `wordBonus: 1000`, `doubleMinimum: 100`, `historyLimit: 50` |
+| `game` | `src/game/config.ts` | `wordBonus: 1000`, `doubleMinimum: 100`, `historyLimit: 50`, `plusLetterValue: 300` |
 | `game` | `src/game/round/applyRoundAction.ts` | действия по фазам и секторам (таблица ниже) |
 | `game` | `src/game/round/finishRound.ts` | итог раунда, бонус, перенос очков |
 | `game` | `src/game/round/countLetterCells.ts` | сколько клеток откроет буква |
@@ -28,7 +28,7 @@
 | `ui` | `src/ui/composables/useWheelSpin.ts` | вращение с меньшим номером (отмена) — без анимации, сразу на место |
 | `ui` | `src/ui/composables/useRevealedState.ts` | состояние до вращения, пока барабан крутится |
 | `ui` | `src/ui/composables/useUndoKey.ts` | Ctrl+Z (и Ctrl+Я в русской раскладке — по коду клавиши) |
-| `ui` | `src/ui/shared/getTurnHint.ts` | подсказка ведущему по фазе и сектору |
+| `ui` | `src/ui/shared/getTurnHint.ts` | подсказка ведущему по фазе и сектору, номинал «Плюса» из конфига |
 | `ui` | `src/ui/shared/WordCells.vue` | номера на закрытых клетках на табло (`isNumbered`); клик по закрытой клетке на пульте (`isSelectable`) |
 | `ui` | `src/ui/board/BoardRound.vue` | показывает `useRevealedState`; номера клеток в фазе `cell`; раскладка зон |
 | `ui` | `src/ui/board/BoardTeamStrip.vue` | общий счёт и очки раунда в карточке |
@@ -79,7 +79,7 @@ const useRevealedState = ({ getState, isSpinning }: {
 // ui/shared/getTurnHint.ts
 const getTurnHint = ({ state }: { state: GameState }): string => ...;
 // 'Крутите барабан' | 'Назовите букву или слово — 500 за каждую букву' | '… — ×2' |
-// 'Назовите номер клетки или слово' | 'Банкрот у «Ёлочки»: очки раунда сгорели. Крутит «Шишки»' | …
+// 'Назовите номер клетки или слово. За каждую открытую клетку — 300 очков' | …
 ```
 
 ### Правила хода (`applyRoundAction`), всё — пока раунд не закончен
@@ -94,7 +94,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 | `letter` | `nameLetter`, буква есть, сектор очков | +номинал × клеток к очкам раунда, фаза `spin`; слово открыто → `finishRound` |
 | `letter` | `nameLetter`, буква есть, ×2 | очки раунда × 2 (0 → 100), фаза `spin`; слово открыто → `finishRound` |
 | `letter` | `nameLetter`, буквы нет | ход следующей, фаза `spin` |
-| `cell` | `openCell`, клетка закрыта | буква клетки — в названные, фаза `spin`; слово открыто → `finishRound` |
+| `cell` | `openCell`, клетка закрыта | буква клетки — в названные, +300 × число клеток с этой буквой к очкам раунда, фаза `spin`; слово открыто → `finishRound` |
 | `letter`, `cell` | `guessWord` верно | `finishRound` с победой ходящей |
 | `letter`, `cell` | `guessWord` неверно | выбывает, ход следующей, фаза `spin`; никого не осталось → `finishRound` без победителя |
 | любая | `passTurn` | ход следующей, фаза `spin` |
@@ -136,6 +136,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 | AC-11 | `getTurnHint.test.ts` + вручную |
 | AC-12 | `useRevealedState.test.ts`: во время вращения — прежнее состояние, после — новое; отмена во время вращения — сразу новое |
 | AC-13 | вручную |
+| AC-15 | `applyRoundAction.test.ts` проверяет очки за одну и две клетки и итог раунда после последней клетки. `getTurnHint.test.ts` проверяет номинал в подсказке |
 
 ## Риски
 

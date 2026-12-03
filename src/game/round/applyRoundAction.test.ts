@@ -219,11 +219,20 @@ describe('applyRoundAction', () => {
   });
 
   describe('openCell', () => {
-    it('Should open letter of chosen cell everywhere without points and let team spin again', () => {
-      const { round, scores } = applyRoundAction(afterSpin({ label: 'plus' }), { type: 'openCell', cellNumber: 2 });
+    it.each([
+      ['Н', 1, 600],
+      ['О', 2, 900],
+    ] satisfies [string, number, number][])(
+      'Should score each opened %s cell and keep the turn',
+      (letter, cellNumber, roundPoints) => {
+        const state = applyRoundAction(FAKE_STATE, { type: 'spinWheel', random: spinTo('plus') });
+        const { round, scores } = applyRoundAction(state, { type: 'openCell', cellNumber });
 
-      expect([round?.namedLetters, round?.phase, scores['team-1'].round]).toEqual([['О'], 'spin', 300]);
-    });
+        expect([round?.namedLetters, round?.phase, round?.currentTeamId, scores['team-1']]).toEqual([
+          [letter], 'spin', 'team-1', { total: 1000, round: roundPoints },
+        ]);
+      },
+    );
 
     it('Should ignore already open cell', () => {
       const state = afterSpin({ label: 'plus', round: { namedLetters: ['О'] } });
@@ -237,11 +246,11 @@ describe('applyRoundAction', () => {
       expect(applyRoundAction(state, { type: 'openCell', cellNumber: 1 })).toBe(state);
     });
 
-    it('Should win round when cell opens last letter', () => {
+    it('Should award cell points and word bonus when cell opens last letter', () => {
       const state = afterSpin({ label: 'plus', round: { namedLetters: ['Н', 'О', 'В', 'Ы', 'Й', 'Г'] } });
-      const { round } = applyRoundAction(state, { type: 'openCell', cellNumber: 8 });
+      const { round, scores } = applyRoundAction(state, { type: 'openCell', cellNumber: 8 });
 
-      expect(round?.outcome).toEqual({ kind: 'won', teamId: 'team-1' });
+      expect([round?.outcome, scores['team-1']]).toEqual([{ kind: 'won', teamId: 'team-1' }, { total: 2600, round: 0 }]);
     });
   });
 

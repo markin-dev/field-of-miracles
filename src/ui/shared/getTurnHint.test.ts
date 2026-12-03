@@ -54,7 +54,12 @@ describe('getTurnHint', () => {
     { title: 'first spin', round: {}, expected: '«Ёлочки»: крутите барабан' },
     { title: 'points sector', round: { phase: 'letter' }, sector: '500', expected: '«Ёлочки»: назовите букву или слово — 500 за каждую букву' },
     { title: 'double', round: { phase: 'letter' }, sector: 'double', expected: '«Ёлочки»: назовите букву или слово — очки раунда ×2' },
-    { title: 'plus', round: { phase: 'cell' }, sector: 'plus', expected: '«Ёлочки»: назовите номер клетки или слово' },
+    {
+      title: 'plus',
+      round: { phase: 'cell' },
+      sector: 'plus',
+      expected: '«Ёлочки»: назовите номер клетки или слово. За каждую открытую клетку — 300 очков',
+    },
     {
       title: 'bankrupt of previous team',
       round: { currentTeamId: 'team-2' },

@@ -6,6 +6,7 @@ type GameConfig = {
   defaultRoundCount: number;
   wordBonus: number;
   doubleMinimum: number;
+  plusLetterValue: number;
   historyLimit: number;
   prizeLetterValue: number;
   snowballAmount: number;
@@ -23,6 +24,8 @@ export const GAME_CONFIG: GameConfig = {
   wordBonus: 1000,
   // ×2 при нуле очков раунда (docs/product.md, Q4)
   doubleMinimum: 100,
+  // Номинал открытой клетки на «Плюсе» (спека 005, FR-11)
+  plusLetterValue: 300,
   // Сколько шагов назад можно отменить (спека 005, Q4)
   historyLimit: 50,
   // Отказ от приза — буква по самому дорогому номиналу (docs/product.md, Q3)
