@@ -5,19 +5,17 @@
     <p class="questions-panel__source">{{ sourceLabel }}</p>
 
     <div class="questions-panel__actions">
-      <button class="questions-panel__button questions-panel__button--primary" type="button" @click="chooseFile">
-        Загрузить вопросы
-      </button>
+      <PultButton icon="upload" variant="primary" size="sm" @click="chooseFile">Загрузить вопросы</PultButton>
 
-      <button v-if="questionSet.source.kind === 'file'" class="questions-panel__button" type="button" @click="resetToTest">
+      <PultButton v-if="questionSet.source.kind === 'file'" icon="restart" size="sm" @click="resetToTest">
         Вернуть тестовые вопросы
-      </button>
+      </PultButton>
 
-      <button class="questions-panel__button" type="button" @click="downloadExample">Скачать пример файла</button>
+      <PultButton icon="download" size="sm" @click="downloadExample">Скачать пример файла</PultButton>
 
-      <button class="questions-panel__button" type="button" @click="isListVisible = !isListVisible">
+      <PultButton :icon="isListVisible ? 'eyeOff' : 'eye'" size="sm" @click="isListVisible = !isListVisible">
         {{ isListVisible ? 'Скрыть вопросы' : 'Показать вопросы' }}
-      </button>
+      </PultButton>
     </div>
 
     <input ref="fileInput" class="questions-panel__file" type="file" accept=".txt,text/plain" @change="loadFile" />
@@ -51,6 +49,7 @@ import type { QuestionSet } from '@/game/types';
 import { downloadTextFile } from '@/platform/files/downloadTextFile';
 import { readTextFile } from '@/platform/files/readTextFile';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
+import PultButton from '@/ui/pult/PultButton.vue';
 import { pluralize } from '@/ui/shared/pluralize';
 
 const EXAMPLE_FILE_NAME = 'пример-вопросов.txt';
@@ -160,23 +159,6 @@ const downloadExample = (): void => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-.questions-panel__button {
-  padding: 10px 16px;
-  font: inherit;
-  font-size: 16px;
-  color: var(--text);
-  cursor: pointer;
-  background: var(--night-400);
-  border: none;
-  border-radius: 10px;
-}
-
-.questions-panel__button--primary {
-  font-weight: 600;
-  color: #1a1200;
-  background: var(--gold);
 }
 
 .questions-panel__file {

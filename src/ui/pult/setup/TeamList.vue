@@ -18,11 +18,13 @@
           <p v-if="errors[index] !== null" class="team-list__error">{{ errors[index] }}</p>
         </div>
 
-        <button class="team-list__remove" type="button" @click="emit('remove', team)">Удалить</button>
+        <PultButton icon="trash" size="sm" variant="danger-outline" @click="emit('remove', team)">Удалить</PultButton>
       </li>
     </ol>
 
-    <button class="team-list__add" type="button" :disabled="!isAddAllowed" @click="emit('add')">+ Добавить команду</button>
+    <PultButton icon="plus" size="sm" variant="primary" :disabled="!isAddAllowed" @click="emit('add')">
+      Добавить команду
+    </PultButton>
     <p v-if="!isAddAllowed" class="team-list__hint">Больше {{ GAME_CONFIG.maxTeams }} команд не поместится на табло</p>
   </section>
 </template>
@@ -31,6 +33,7 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import { GAME_CONFIG } from '@/game/config';
 import type { Team } from '@/game/types';
+import PultButton from '@/ui/pult/PultButton.vue';
 
 const props = defineProps<{
   teams: Team[];
@@ -121,33 +124,6 @@ watch(
   margin: 6px 0 0;
   font-size: 14px;
   color: #ff8a92;
-}
-
-.team-list__remove,
-.team-list__add {
-  padding: 10px 16px;
-  font: inherit;
-  font-size: 16px;
-  cursor: pointer;
-  border: none;
-  border-radius: 10px;
-}
-
-.team-list__remove {
-  color: #ffb3b8;
-  background: transparent;
-  border: 1px solid #5a2a3a;
-}
-
-.team-list__add {
-  font-weight: 600;
-  color: #1a1200;
-  background: var(--gold);
-}
-
-.team-list__add:disabled {
-  cursor: default;
-  opacity: 0.4;
 }
 
 .team-list__hint {

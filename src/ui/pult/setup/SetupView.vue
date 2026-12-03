@@ -20,39 +20,41 @@
       <h2 class="setup-view__title">Раунды</h2>
 
       <div class="setup-view__rounds">
-        <button
+        <PultButton
           class="setup-view__step"
-          type="button"
+          size="xl"
           :disabled="state.roundCount <= 1"
           @click="dispatch({ type: 'setRoundCount', roundCount: state.roundCount - 1 })"
         >
           −
-        </button>
+        </PultButton>
 
         <span class="setup-view__round-count">{{ state.roundCount }}</span>
 
-        <button
+        <PultButton
           class="setup-view__step"
-          type="button"
+          size="xl"
           :disabled="state.roundCount >= questionCount"
           @click="dispatch({ type: 'setRoundCount', roundCount: state.roundCount + 1 })"
         >
           +
-        </button>
+        </PultButton>
 
         <span class="setup-view__hint">из {{ questionCount }} {{ questionNoun }}</span>
       </div>
     </section>
 
     <section class="setup-view__block">
-      <button
-        class="setup-view__start"
-        type="button"
+      <PultButton
+        icon="play"
+        variant="primary"
+        size="xl"
+        block
         :disabled="problems.length > 0"
         @click="dispatch({ type: 'startGame', random: createRoundRandom() })"
       >
         Начать игру
-      </button>
+      </PultButton>
 
       <ul v-if="problems.length > 0" class="setup-view__problems">
         <li v-for="problem in problems" :key="problem">{{ problem }}</li>
@@ -67,6 +69,7 @@ import { getStartGameProblems } from '@/game/getStartGameProblems';
 import { getTeamNameError } from '@/game/getTeamNameError';
 import type { GameAction, GameState, Team } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
+import PultButton from '@/ui/pult/PultButton.vue';
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { pluralize } from '@/ui/shared/pluralize';
 import QuestionsPanel from './QuestionsPanel.vue';
@@ -126,21 +129,16 @@ const removeTeam = async (team: Team): Promise<void> => {
   gap: 16px;
 }
 
-.setup-view__step {
+.setup-view__rounds .setup-view__step {
+  --pult-button-padding-block: 0px;
+  --pult-button-padding-inline: 0px;
+
   width: 48px;
   height: 48px;
-  font: inherit;
   font-size: 24px;
-  color: var(--text);
-  cursor: pointer;
-  background: var(--night-400);
-  border: none;
+  font-weight: 400;
+  line-height: 1.25;
   border-radius: 10px;
-}
-
-.setup-view__step:disabled {
-  cursor: default;
-  opacity: 0.4;
 }
 
 .setup-view__round-count {
@@ -153,24 +151,6 @@ const removeTeam = async (team: Team): Promise<void> => {
 .setup-view__hint {
   font-size: 16px;
   color: var(--text-muted);
-}
-
-.setup-view__start {
-  width: 100%;
-  padding: 18px;
-  font: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  color: #1a1200;
-  cursor: pointer;
-  background: var(--gold);
-  border: none;
-  border-radius: 12px;
-}
-
-.setup-view__start:disabled {
-  cursor: default;
-  opacity: 0.4;
 }
 
 .setup-view__problems {

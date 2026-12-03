@@ -20,9 +20,9 @@
         </li>
       </ol>
 
-      <button v-if="nextLabel !== ''" class="finished-view__reveal" type="button" @click="dispatch({ type: 'revealNextPlace' })">
+      <PultButton v-if="nextLabel !== ''" icon="trophy" variant="primary" size="lg" @click="dispatch({ type: 'revealNextPlace' })">
         {{ nextLabel }}
-      </button>
+      </PultButton>
     </section>
 
     <NewGameButton :dispatch="dispatch" :ask="ask" />
@@ -36,6 +36,7 @@ import { getStandings } from '@/game/finish/getStandings';
 import type { GameAction, GameState } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import NewGameButton from '@/ui/pult/NewGameButton.vue';
+import PultButton from '@/ui/pult/PultButton.vue';
 
 const props = defineProps<{
   state: GameState;
@@ -153,17 +154,5 @@ const nextLabel = computed(() => {
   font-size: 14px;
   text-align: right;
   opacity: 0.7;
-}
-
-.finished-view__reveal {
-  padding: 14px 24px;
-  font: inherit;
-  font-size: 22px;
-  font-weight: 700;
-  color: #1a1200;
-  cursor: pointer;
-  background: var(--gold);
-  border: none;
-  border-radius: 12px;
 }
 </style>

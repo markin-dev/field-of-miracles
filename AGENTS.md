@@ -25,6 +25,8 @@
 Vite, TypeScript (strict), Vue 3, Vitest. Пакетный менеджер — npm.
 ESLint и Prettier не используем: весь код пишет ИИ, стиль держится правилами, архитектура — тестом `src/architecture.test.ts`.
 
+Кнопки пульта создавай только через `PultButton` (`src/ui/pult/PultButton.vue`).
+
 ## Команды
 
 | Команда | Что делает |

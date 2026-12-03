@@ -9,28 +9,27 @@
 
       <div class="pult-screen__tools">
         <!-- Настройка табло, а не ход игры: подтверждение и отмена не нужны (спека 009, FR-9…FR-11) -->
-        <button class="pult-screen__secondary" type="button" @click="soundSettings.toggleMuted">
-          {{ isMuted ? '🔇 Без звука' : '🔊 Звук' }}
-        </button>
+        <PultButton :icon="isMuted ? 'mute' : 'volume'" @click="soundSettings.toggleMuted">
+          {{ isMuted ? 'Без звука' : 'Звук' }}
+        </PultButton>
 
-        <button class="pult-screen__secondary" type="button" :disabled="isMuted" @click="soundSettings.requestPreview('jingle')">
+        <PultButton icon="waveform" :disabled="isMuted" @click="soundSettings.requestPreview('jingle')">
           Проверить звук
-        </button>
+        </PultButton>
 
-        <button class="pult-screen__secondary" type="button" @click="soundSettings.requestStop">Остановить звуки</button>
+        <PultButton icon="stop" @click="soundSettings.requestStop">Остановить звуки</PultButton>
 
-        <button
+        <PultButton
           v-if="state.stage !== 'setup'"
-          class="pult-screen__secondary"
-          type="button"
+          icon="undo"
           :disabled="!canUndo"
           title="Ctrl+Z"
           @click="undo"
         >
           Отменить
-        </button>
+        </PultButton>
 
-        <button class="pult-screen__button" type="button" @click="openBoard">Открыть табло</button>
+        <PultButton icon="monitor" variant="primary" @click="openBoard">Открыть табло</PultButton>
       </div>
     </header>
 
@@ -78,6 +77,7 @@ import { isDebugMode } from '@/ui/shared/isDebugMode';
 import ConfirmDialog from './ConfirmDialog.vue';
 import DebugPanel from './debug/DebugPanel.vue';
 import FinishedView from './finished/FinishedView.vue';
+import PultButton from './PultButton.vue';
 import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
 
@@ -138,9 +138,10 @@ onBeforeUnmount(() => {
 
 .pult-screen__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 12px 24px;
   max-width: 1000px;
   margin-bottom: 24px;
 }
@@ -153,39 +154,9 @@ onBeforeUnmount(() => {
 .pult-screen__tools {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
   gap: 12px;
-}
-
-.pult-screen__secondary {
-  padding: 12px 20px;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-  background: var(--night-400);
-  border: none;
-  border-radius: 12px;
-}
-
-.pult-screen__secondary:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
-.pult-screen__button {
-  padding: 12px 24px;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  color: #1a1200;
-  cursor: pointer;
-  background: var(--gold);
-  border: none;
-  border-radius: 12px;
-}
-
-.pult-screen__button:hover {
-  background: var(--gold-light);
+  max-inline-size: 100%;
 }
 </style>

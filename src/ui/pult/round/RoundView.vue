@@ -42,18 +42,20 @@
     <section v-if="isRoundOver" class="round-view__block">
       <p class="round-view__outcome">{{ outcomeText }}</p>
 
-      <button v-if="isLastRound" class="round-view__primary" type="button" @click="dispatch({ type: 'finishGame' })">
+      <PultButton v-if="isLastRound" icon="flag" variant="primary" size="lg" block @click="dispatch({ type: 'finishGame' })">
         Завершить игру
-      </button>
+      </PultButton>
 
-      <button
+      <PultButton
         v-else
-        class="round-view__primary"
-        type="button"
+        icon="next"
+        variant="primary"
+        size="lg"
+        block
         @click="dispatch({ type: 'nextRound', random: createRoundRandom() })"
       >
         Следующий раунд
-      </button>
+      </PultButton>
     </section>
 
     <section v-else class="round-view__block">
@@ -62,50 +64,56 @@
       </p>
 
       <div class="round-view__wheel">
-        <button class="round-view__spin" type="button" :disabled="!canSpin" @click="spinWheel">Крутить барабан</button>
+        <PultButton icon="spin" variant="primary" size="lg" :disabled="!canSpin" @click="spinWheel">
+          Крутить барабан
+        </PultButton>
         <p v-if="!isSpinning && sectorLabel !== ''" class="round-view__sector">Выпало: {{ sectorLabel }}</p>
       </div>
 
       <!-- Приз: выбор команды (спека 006, FR-2, FR-10) -->
       <div v-if="canChoosePrize" class="round-view__choice">
-        <button class="round-view__choice-button" type="button" @click="dispatch({ type: 'takePrize' })">Забрать приз</button>
+        <PultButton icon="gift" variant="primary" size="lg" @click="dispatch({ type: 'takePrize' })">
+          Забрать приз
+        </PultButton>
 
-        <button class="round-view__choice-button round-view__choice-button--secondary" type="button" @click="dispatch({ type: 'declinePrize' })">
+        <PultButton icon="letter" size="lg" @click="dispatch({ type: 'declinePrize' })">
           Отказаться — буква за {{ GAME_CONFIG.prizeLetterValue }}
-        </button>
+        </PultButton>
       </div>
 
       <!-- Снежок: в кого бросаем (спека 006, FR-7, FR-10) -->
       <div v-if="canThrowSnowball" class="round-view__choice">
-        <button
+        <PultButton
           v-for="team in snowballTargets"
           :key="team.id"
-          class="round-view__choice-button round-view__choice-button--secondary"
-          type="button"
+          icon="snowflake"
+          size="lg"
           data-test="snowball-target"
           @click="dispatch({ type: 'throwSnowball', targetTeamId: team.id })"
         >
           «{{ team.name }}» — {{ state.scores[team.id]?.round ?? 0 }}
-        </button>
+        </PultButton>
       </div>
 
       <PultAlphabet :named-letters="round.namedLetters" :is-disabled="!canNameLetter" @letter="nameLetter" />
 
       <div class="round-view__actions">
-        <button class="round-view__action" type="button" :disabled="isSpinning" @click="passTurn">Передать ход</button>
+        <PultButton icon="pass" variant="action" :disabled="isSpinning" @click="passTurn">Передать ход</PultButton>
 
         <template v-if="isGuessing && canGuess">
-          <button class="round-view__action round-view__action--yes" type="button" @click="guessWord(true)">Угадали</button>
-          <button class="round-view__action round-view__action--no" type="button" @click="guessWord(false)">Не угадали</button>
-          <button class="round-view__action" type="button" @click="isGuessing = false">Отмена</button>
+          <PultButton icon="check" variant="success" @click="guessWord(true)">Угадали</PultButton>
+          <PultButton icon="close" variant="danger" @click="guessWord(false)">Не угадали</PultButton>
+          <PultButton icon="undo" variant="action" @click="isGuessing = false">Отмена</PultButton>
         </template>
 
-        <button v-else class="round-view__action" type="button" :disabled="!canGuess" @click="isGuessing = true">
+        <PultButton v-else icon="message" variant="action" :disabled="!canGuess" @click="isGuessing = true">
           Слово целиком
-        </button>
+        </PultButton>
       </div>
 
-      <button class="round-view__reveal" type="button" @click="revealWord">Открыть слово и закончить раунд</button>
+      <PultButton class="round-view__reveal" icon="unlock" variant="danger-outline" size="sm" @click="revealWord">
+        Открыть слово и закончить раунд
+      </PultButton>
     </section>
 
     <NewGameButton :dispatch="dispatch" :ask="ask" />
@@ -123,6 +131,7 @@ import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useSpaceKey } from '@/ui/composables/useSpaceKey';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import NewGameButton from '@/ui/pult/NewGameButton.vue';
+import PultButton from '@/ui/pult/PultButton.vue';
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { createSpinRandom } from '@/ui/shared/createSpinRandom';
 import { getTurnHint } from '@/ui/shared/getTurnHint';
@@ -352,33 +361,11 @@ onBeforeUnmount(() => {
   opacity: 0.85;
 }
 
-.round-view__action:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
 .round-view__wheel {
   display: flex;
   align-items: center;
   gap: 20px;
   margin-bottom: 16px;
-}
-
-.round-view__spin {
-  padding: 14px 24px;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  color: #1a1200;
-  cursor: pointer;
-  background: var(--gold);
-  border: none;
-  border-radius: 12px;
-}
-
-.round-view__spin:disabled {
-  cursor: default;
-  opacity: 0.4;
 }
 
 .round-view__sector {
@@ -395,23 +382,6 @@ onBeforeUnmount(() => {
   margin-bottom: 16px;
 }
 
-.round-view__choice-button {
-  padding: 14px 22px;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  color: #1a1200;
-  cursor: pointer;
-  background: var(--gold);
-  border: none;
-  border-radius: 12px;
-}
-
-.round-view__choice-button--secondary {
-  color: var(--text);
-  background: var(--night-400);
-}
-
 .round-view__actions {
   display: flex;
   flex-wrap: wrap;
@@ -419,44 +389,7 @@ onBeforeUnmount(() => {
   margin-top: 16px;
 }
 
-.round-view__action,
-.round-view__primary,
-.round-view__reveal {
-  padding: 12px 18px;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  border-radius: 10px;
-}
-
-.round-view__action {
-  color: var(--text);
-  background: var(--green-dark);
-}
-
-.round-view__action--yes {
-  background: var(--green);
-}
-
-.round-view__action--no {
-  background: var(--red);
-}
-
-.round-view__primary {
-  width: 100%;
-  font-size: 22px;
-  color: #1a1200;
-  background: var(--gold);
-}
-
 .round-view__reveal {
   margin-top: 16px;
-  font-size: 15px;
-  font-weight: 400;
-  color: #ffb3b8;
-  background: transparent;
-  border: 1px solid #5a2a3a;
 }
 </style>

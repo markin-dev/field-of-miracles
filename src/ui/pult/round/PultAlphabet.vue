@@ -1,20 +1,22 @@
 <template>
   <div class="pult-alphabet">
-    <button
+    <PultButton
       v-for="letter in ALPHABET"
       :key="letter"
       class="pult-alphabet__letter"
-      type="button"
+      variant="key"
+      size="xl"
       :disabled="isDisabled || namedLetters.includes(letter)"
       @click="emit('letter', letter)"
     >
       {{ letter }}
-    </button>
+    </PultButton>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ALPHABET } from '@/game/round/alphabet';
+import PultButton from '@/ui/pult/PultButton.vue';
 
 withDefaults(
   defineProps<{
@@ -41,23 +43,5 @@ const emit = defineEmits<{
 
 .pult-alphabet__letter {
   height: 52px;
-  font: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  color: #1b1b2e;
-  cursor: pointer;
-  background: #f1e4c6;
-  border: none;
-  border-radius: 10px;
-}
-
-.pult-alphabet__letter:hover:not(:disabled) {
-  background: var(--gold);
-}
-
-.pult-alphabet__letter:disabled {
-  cursor: default;
-  color: #5a6a94;
-  background: var(--night-600);
 }
 </style>
