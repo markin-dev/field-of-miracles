@@ -36,14 +36,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { getPlaceGroups, isPlaceRevealed } from '@/game/finish/getPlaceGroups';
 import { getStandings } from '@/game/finish/getStandings';
 import type { GameState } from '@/game/types';
+import type { BoardSound } from '@/ui/composables/useBoardSound';
 import FitText from '@/ui/shared/FitText.vue';
 import BoardTitle from './BoardTitle.vue';
 import BoardConfetti from './decor/BoardConfetti.vue';
 import BoardFireworks from './decor/BoardFireworks.vue';
+import { getFinishSound } from './getFinishSound';
+import { isWinnerSoundCancelled } from './isWinnerSoundCancelled';
 
 // Названия — 54 px, а если не помещаются, меньше, но не мельче 36 px (спека 008, NFR-1)
 const NAME_MAX_SIZE = 54;
@@ -51,6 +54,7 @@ const NAME_MIN_SIZE = 36;
 
 const props = defineProps<{
   state: GameState;
+  sound: BoardSound;
 }>();
 
 const groups = computed(() => getPlaceGroups(getStandings({ teams: props.state.teams, scores: props.state.scores })));
@@ -74,6 +78,25 @@ const rows = computed(() =>
 // Победителя видно по золотой «дышащей» строке — без отдельной надписи (спека 008, ревизия 2)
 const winners = computed(() => rows.value.filter(({ place }) => place === 1));
 const isWinnerRevealed = computed(() => winners.value.length > 0 && winners.value.every(({ isRevealed }) => isRevealed));
+
+// Овация звучит вместе с салютом и гаснет при отмене (спека 009, FR-15).
+watch(
+  () => props.state,
+  (next, previous) => {
+    const change = { previous, next, groupCount: groups.value.length };
+    const sound = getFinishSound(change);
+
+    if (isWinnerSoundCancelled(change)) {
+      props.sound.stopSound('winner');
+    }
+
+    if (sound !== null) {
+      props.sound.play([{ name: sound, delayMs: 0 }]);
+    }
+  },
+);
+
+onBeforeUnmount(() => props.sound.stopSound('winner'));
 </script>
 
 <style scoped>

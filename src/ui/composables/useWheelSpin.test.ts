@@ -13,9 +13,18 @@ vi.useFakeTimers();
 
 const FAST_SPEED = 5;
 
+const ON_SPIN_START = vi.fn();
+const ON_SPIN_CANCEL = vi.fn();
+
 const initWheel = (spin: Spin | null, speed = 1): { spinRef: { value: Spin | null } } & ReturnType<typeof useWheelSpin> => {
   const spinRef = shallowRef<Spin | null>(spin);
-  const wheel = useWheelSpin({ getSpin: () => spinRef.value, getSpeed: () => speed });
+
+  const wheel = useWheelSpin({
+    getSpin: () => spinRef.value,
+    getSpeed: () => speed,
+    onSpinStart: ON_SPIN_START,
+    onSpinCancel: ON_SPIN_CANCEL,
+  });
 
   wheel.init();
 
@@ -83,6 +92,15 @@ describe('useWheelSpin', () => {
       expect(phase.value).toBe('hidden');
     });
 
+    it('Should report spin path with valid params', async () => {
+      const { spinRef, rotation } = initWheel(FAKE_SPIN);
+      const fromRotation = rotation.value;
+
+      await spinAgain(spinRef);
+
+      expect(ON_SPIN_START).toHaveBeenCalledWith({ fromRotation, toRotation: rotation.value, durationMs: SPIN_DURATION_MS });
+    });
+
     it('Should start spinning for first spin of game', async () => {
       const { spinRef, phase } = initWheel(null);
 
@@ -144,6 +162,27 @@ describe('useWheelSpin', () => {
       vi.advanceTimersByTime(SPIN_DURATION_MS);
 
       expect(phase.value).toBe('hidden');
+    });
+
+    it('Should report cancel when spin is undone during animation', async () => {
+      const { spinRef } = initWheel(FAKE_SPIN);
+
+      await spinAgain(spinRef);
+      spinRef.value = FAKE_SPIN;
+      await nextTick();
+
+      expect(ON_SPIN_CANCEL).toHaveBeenCalledOnce();
+    });
+
+    it('Should not report cancel when spin is undone after wheel stopped', async () => {
+      const { spinRef } = initWheel(FAKE_SPIN);
+
+      await spinAgain(spinRef);
+      vi.advanceTimersByTime(SPIN_DURATION_MS);
+      spinRef.value = FAKE_SPIN;
+      await nextTick();
+
+      expect(ON_SPIN_CANCEL).not.toHaveBeenCalled();
     });
   });
 

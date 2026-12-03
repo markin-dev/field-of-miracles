@@ -1,7 +1,7 @@
 <template>
   <div class="board-wheel" :class="{ 'board-wheel--visible': phase !== 'hidden' }">
     <div class="board-wheel__wheel">
-      <div class="board-wheel__disc" :class="{ 'board-wheel__disc--animated': isAnimated }" :style="discStyle">
+      <div class="board-wheel__disc" :style="discStyle">
         <svg class="board-wheel__svg" viewBox="-500 -500 1000 1000" aria-hidden="true">
           <circle r="498" fill="#ffd75e" />
 
@@ -59,6 +59,7 @@ import { computed } from 'vue';
 import { WHEEL_SECTORS } from '@/game/wheel';
 import type { WheelPhase } from '@/ui/composables/useWheelSpin';
 import { getSectorColors, getSectorLabel } from '@/ui/shared/sectorView';
+import { SPIN_EASING } from '@/ui/shared/wheelTiming';
 
 // В единицах viewBox (барабан 1000, на сцене — 960 px)
 const RADIUS = 490;
@@ -135,6 +136,8 @@ const resultLabel = computed(() => {
 const discStyle = computed(() => ({
   transform: `rotate(${props.rotation}deg)`,
   transitionDuration: props.isAnimated ? `${props.spinDurationMs}ms` : '0ms',
+  // Кривая общая с треском (спека 009): быстрый разгон и долгое замедление
+  transitionTimingFunction: `cubic-bezier(${SPIN_EASING.join(', ')})`,
 }));
 </script>
 
@@ -195,11 +198,6 @@ const discStyle = computed(() => ({
   border-radius: 50%;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   transition-property: transform;
-}
-
-/* Быстрый разгон и долгое замедление */
-.board-wheel__disc--animated {
-  transition-timing-function: cubic-bezier(0.12, 0.6, 0.1, 1);
 }
 
 .board-wheel__svg {

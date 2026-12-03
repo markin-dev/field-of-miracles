@@ -8,9 +8,20 @@
       <h1 class="pult-screen__title">Пульт ведущего</h1>
 
       <div class="pult-screen__tools">
+        <!-- Настройка табло, а не ход игры: подтверждение и отмена не нужны (спека 009, FR-9…FR-11) -->
+        <button class="pult-screen__secondary" type="button" @click="soundSettings.toggleMuted">
+          {{ isMuted ? '🔇 Без звука' : '🔊 Звук' }}
+        </button>
+
+        <button class="pult-screen__secondary" type="button" :disabled="isMuted" @click="soundSettings.requestPreview('jingle')">
+          Проверить звук
+        </button>
+
+        <button class="pult-screen__secondary" type="button" @click="soundSettings.requestStop">Остановить звуки</button>
+
         <button
           v-if="state.stage !== 'setup'"
-          class="pult-screen__undo"
+          class="pult-screen__secondary"
           type="button"
           :disabled="!canUndo"
           title="Ctrl+Z"
@@ -32,6 +43,8 @@
       :ask="ask"
       :settings="debugSettings.settings.value"
       :update="debugSettings.update"
+      :is-muted="isMuted"
+      :request-preview="soundSettings.requestPreview"
     />
 
     <SetupView v-if="state.stage === 'setup'" :state="state" :dispatch="dispatch" :ask="ask" />
@@ -52,11 +65,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { openBoardWindow } from '@/platform/screen/openBoardWindow';
 import { useConfirm } from '@/ui/composables/useConfirm';
 import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
 import { useGame } from '@/ui/composables/useGame';
+import { useSoundSettings } from '@/ui/composables/useSoundSettings';
 import { useUndoKey } from '@/ui/composables/useUndoKey';
 import Garland from '@/ui/shared/Garland.vue';
 import { BOARD_HASH } from '@/ui/shared/getScreen';
@@ -75,6 +89,8 @@ const isDebug = isDebugMode(window.location.search);
 
 const { state, canUndo, dispatch, undo, init, destroy } = useGame();
 const debugSettings = useDebugSettings();
+const soundSettings = useSoundSettings();
+const isMuted = computed(() => soundSettings.settings.value.isMuted);
 const { request, ask, confirm, cancel } = useConfirm();
 
 const openBoard = (): void => openBoardWindow(new URL(BOARD_HASH, window.location.href).href);
@@ -85,6 +101,7 @@ const undoKey = useUndoKey({ onUndo: undo, isPaused: () => state.value.stage ===
 onMounted(() => {
   init();
   debugSettings.init();
+  soundSettings.init();
 
   // Обычный запуск выключает отладку табло, чтобы она не осталась к празднику (спека 007, FR-13)
   if (!isDebug) {
@@ -97,6 +114,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   destroy();
   debugSettings.destroy();
+  soundSettings.destroy();
   undoKey.destroy();
 });
 </script>
@@ -134,10 +152,11 @@ onBeforeUnmount(() => {
 
 .pult-screen__tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
-.pult-screen__undo {
+.pult-screen__secondary {
   padding: 12px 20px;
   font: inherit;
   font-size: 18px;
@@ -149,7 +168,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
 }
 
-.pult-screen__undo:disabled {
+.pult-screen__secondary:disabled {
   cursor: default;
   opacity: 0.4;
 }

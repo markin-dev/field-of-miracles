@@ -50,6 +50,24 @@
       </div>
     </section>
 
+    <section class="debug-panel__section">
+      <h3 class="debug-panel__title">Звуки</h3>
+
+      <div class="debug-panel__row">
+        <button
+          v-for="(label, sound) in SOUND_LABELS"
+          :key="sound"
+          class="debug-panel__button debug-panel__button--small"
+          type="button"
+          data-test="debug-sound"
+          :disabled="isMuted"
+          @click="requestPreview(sound)"
+        >
+          {{ label }}
+        </button>
+      </div>
+    </section>
+
     <template v-if="round !== null">
       <section class="debug-panel__section">
         <h3 class="debug-panel__title">Раунд</h3>
@@ -134,6 +152,7 @@ import { ALPHABET } from '@/game/round/alphabet';
 import { countLetterCells } from '@/game/round/countLetterCells';
 import type { GameAction, GameState, TeamScore } from '@/game/types';
 import { WHEEL_SECTORS } from '@/game/wheel';
+import type { PreviewSound } from '@/platform/audio/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import { DEBUG_SPEED, type DebugSettings } from '@/ui/composables/useDebugSettings';
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
@@ -141,13 +160,27 @@ import { createSectorSpinRandom } from '@/ui/shared/createSectorSpinRandom';
 import { getSectorLabel } from '@/ui/shared/sectorView';
 import { LONG_DEBUG_TEAMS, SHORT_DEBUG_TEAMS, SHORT_TEAM_COUNTS } from './debugTeams';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: GameState;
   dispatch: (action: GameAction) => void;
   ask: (request: ConfirmRequest) => Promise<boolean>;
   settings: DebugSettings;
   update: (changes: Partial<DebugSettings>) => void;
-}>();
+  isMuted: boolean;
+  requestPreview: (sound: PreviewSound) => void;
+}>(), { isMuted: false });
+
+const SOUND_LABELS: Record<PreviewSound, string> = {
+  crackle: 'Треск барабана',
+  bell: 'Три клетки',
+  miss: 'Промах',
+  bankrupt: 'Банкрот',
+  magic: 'Особый сектор',
+  whoosh: 'Снежок',
+  jingle: 'Слово отгадано',
+  place: 'Открыто место',
+  winner: 'Победитель',
+};
 
 const sectors = WHEEL_SECTORS.map((sector, index) => ({ index, label: getSectorLabel(sector) }));
 

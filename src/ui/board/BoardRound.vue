@@ -51,6 +51,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
 import { GAME_CONFIG } from '@/game/config';
+import { WHEEL_SECTORS } from '@/game/wheel';
+import type { BoardSound } from '@/ui/composables/useBoardSound';
 import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
 import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
@@ -61,7 +63,10 @@ import BoardTeamStrip from './BoardTeamStrip.vue';
 import BoardTitle from './BoardTitle.vue';
 import BoardWheel from './BoardWheel.vue';
 import BoardConfetti from './decor/BoardConfetti.vue';
+import { getCrackleTimes } from './getCrackleTimes';
 import { getFlipDelays } from './getFlipDelays';
+import { getRoundSounds } from './getRoundSounds';
+import { getSectorSound } from './getSectorSound';
 import { getWordLayout } from './getWordLayout';
 import { isRoundJustWon } from './isRoundJustWon';
 
@@ -75,6 +80,8 @@ const FLIP_STEP_MS = 150;
 
 const props = defineProps<{
   state: GameState;
+  // Звук табло — один на окно, создаётся в BoardScreen (спека 009)
+  sound: BoardSound;
 }>();
 
 // Барабан в статике и ускорение — настройки админской панели (спека 007)
@@ -84,9 +91,22 @@ const debugSettings = useDebugSettings();
 const wheel = useWheelSpin({
   getSpin: () => props.state.round?.lastSpin ?? null,
   getSpeed: () => (debugSettings.settings.value.isFast ? DEBUG_SPEED : 1),
+  // Треск по тому же пути и кривой, что у диска; отменили вращение — треск обрывается (спека 009, FR-2, FR-5)
+  onSpinStart: (path) => props.sound.startCrackle(getCrackleTimes({ ...path, sectorCount: WHEEL_SECTORS.length })),
+  onSpinCancel: () => props.sound.stopCrackle(),
 });
 
 const { phase, rotation, isAnimated, spinDurationMs } = wheel;
+// Звук сектора — в момент остановки, вместе с крупной надписью (спека 009, FR-2)
+watch(phase, (next, previous) => {
+  const sector = WHEEL_SECTORS[props.state.round?.lastSpin?.sectorIndex ?? -1];
+  const sound = previous === 'spinning' && next === 'result' && sector !== undefined ? getSectorSound(sector) : null;
+
+  if (sound !== null) {
+    props.sound.play([{ name: sound, delayMs: 0 }]);
+  }
+});
+
 const wheelPhase = computed(() => (phase.value === 'hidden' && debugSettings.settings.value.isWheelShown ? 'static' : phase.value));
 
 const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => phase.value === 'spinning' });
@@ -136,10 +156,13 @@ watch([roundKey, openCellNumbers], ([nextKey, nextOpen], [previousKey, previousO
 // Новый номер — новый показ конфетти, без таймеров
 const confettiCount = ref(0);
 
+// Звуки — по тому же показанному состоянию, что и анимации: пока барабан крутится, они ждут (спека 009, FR-4)
 watch(shownState, (next, previous) => {
   if (isRoundJustWon({ previous, next })) {
     confettiCount.value += 1;
   }
+
+  props.sound.play(getRoundSounds({ previous, next }));
 });
 
 const sectorLabel = computed(() => getSpinLabel(props.state.round?.lastSpin ?? null));
