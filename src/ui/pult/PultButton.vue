@@ -30,6 +30,7 @@ import { useTemplateRef } from 'vue';
 
 const ICON_PATHS = {
   monitor: 'M3 4h18v13H3z M12 17v4 M8 21h8',
+  book: 'M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15',
   volume: 'M3 9h4l5-4v14l-5-4H3z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12',
   mute: 'M3 9h4l5-4v14l-5-4H3z M16 9l5 6 M21 9l-5 6',
   waveform: 'M3 10v4 M7.5 7v10 M12 4v16 M16.5 7v10 M21 10v4',

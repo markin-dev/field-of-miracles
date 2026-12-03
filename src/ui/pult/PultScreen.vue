@@ -29,6 +29,8 @@
           Отменить
         </PultButton>
 
+        <PultButton icon="book" aria-haspopup="dialog" @click="isRulesOpen = true">Правила</PultButton>
+
         <PultButton icon="monitor" variant="primary" @click="openBoard">Открыть табло</PultButton>
       </div>
     </header>
@@ -53,18 +55,19 @@
       :state="state"
       :dispatch="dispatch"
       :ask="ask"
-      :is-keyboard-paused="request !== null"
+      :is-keyboard-paused="isKeyboardPaused"
       :wheel-speed="debugSettings.settings.value.isFast ? DEBUG_SPEED : 1"
     />
 
     <FinishedView v-else :state="state" :dispatch="dispatch" :ask="ask" />
 
     <ConfirmDialog v-if="request !== null" :request="request" @confirm="confirm" @cancel="cancel" />
+    <GameRulesDialog v-if="isRulesOpen" @close="isRulesOpen = false" />
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { openBoardWindow } from '@/platform/screen/openBoardWindow';
 import { useConfirm } from '@/ui/composables/useConfirm';
 import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
@@ -77,6 +80,7 @@ import { isDebugMode } from '@/ui/shared/isDebugMode';
 import ConfirmDialog from './ConfirmDialog.vue';
 import DebugPanel from './debug/DebugPanel.vue';
 import FinishedView from './finished/FinishedView.vue';
+import GameRulesDialog from './GameRulesDialog.vue';
 import PultButton from './PultButton.vue';
 import RoundView from './round/RoundView.vue';
 import SetupView from './setup/SetupView.vue';
@@ -92,11 +96,13 @@ const debugSettings = useDebugSettings();
 const soundSettings = useSoundSettings();
 const isMuted = computed(() => soundSettings.settings.value.isMuted);
 const { request, ask, confirm, cancel } = useConfirm();
+const isRulesOpen = ref(false);
+const isKeyboardPaused = computed(() => request.value !== null || isRulesOpen.value);
 
 const openBoard = (): void => openBoardWindow(new URL(BOARD_HASH, window.location.href).href);
 
 // Отмена — только во время игры; в подготовке опечатки правятся в полях (спека 005, Q4)
-const undoKey = useUndoKey({ onUndo: undo, isPaused: () => state.value.stage === 'setup' || request.value !== null });
+const undoKey = useUndoKey({ onUndo: undo, isPaused: () => state.value.stage === 'setup' || isKeyboardPaused.value });
 
 onMounted(() => {
   init();
