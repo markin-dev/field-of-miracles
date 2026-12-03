@@ -53,7 +53,12 @@ describe('getTurnHint', () => {
   it.each([
     { title: 'first spin', round: {}, expected: '«Ёлочки»: крутите барабан' },
     { title: 'points sector', round: { phase: 'letter' }, sector: '500', expected: '«Ёлочки»: назовите букву или слово — 500 за каждую букву' },
-    { title: 'double', round: { phase: 'letter' }, sector: 'double', expected: '«Ёлочки»: назовите букву или слово — очки раунда ×2' },
+    {
+      title: 'double',
+      round: { phase: 'letter' },
+      sector: 'double',
+      expected: '«Ёлочки»: назовите букву или слово — очки раунда ×2, при нуле — 300',
+    },
     {
       title: 'plus',
       round: { phase: 'cell' },

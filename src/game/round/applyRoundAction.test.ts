@@ -187,7 +187,8 @@ describe('applyRoundAction', () => {
 
     it.each([
       [300, 600],
-      [0, 100],
+      [100, 200],
+      [0, 300],
     ] satisfies [number, number][])('Should turn %s round points into %s on double', (points, expected) => {
       const state = afterSpin({ label: 'double', score: { total: 0, round: points } });
       const { scores } = applyRoundAction(state, { type: 'nameLetter', letter: 'О' });
@@ -195,10 +196,11 @@ describe('applyRoundAction', () => {
       expect(scores['team-1'].round).toBe(expected);
     });
 
-    it('Should keep points on double when letter is missing', () => {
-      const { scores } = applyRoundAction(afterSpin({ label: 'double' }), { type: 'nameLetter', letter: 'Б' });
+    it.each([0, 300])('Should keep %s points and pass turn on double when letter is missing', (points) => {
+      const state = afterSpin({ label: 'double', score: { total: 0, round: points } });
+      const { round, scores } = applyRoundAction(state, { type: 'nameLetter', letter: 'Б' });
 
-      expect(scores['team-1'].round).toBe(300);
+      expect([scores['team-1'].round, round?.currentTeamId, round?.phase]).toEqual([points, 'team-2', 'spin']);
     });
 
     it('Should win round with bonus when last letter is opened', () => {

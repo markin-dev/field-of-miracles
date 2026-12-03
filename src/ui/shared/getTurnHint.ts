@@ -26,7 +26,7 @@ export const getTurnHint = (state: GameState): string => {
       case 'snowball':
         return `Снежок: бросать не в кого. «${teamName}»: назовите букву или слово — ${GAME_CONFIG.snowballLetterValue} за каждую букву`;
       default:
-        return `«${teamName}»: назовите букву или слово — очки раунда ×2`;
+        return `«${teamName}»: назовите букву или слово — очки раунда ×2, при нуле — ${GAME_CONFIG.doubleMinimum}`;
     }
   }
 

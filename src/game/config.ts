@@ -23,7 +23,7 @@ export const GAME_CONFIG: GameConfig = {
   // Команде, открывшей слово (docs/product.md, Q5)
   wordBonus: 1000,
   // ×2 при нуле очков раунда (docs/product.md, Q4)
-  doubleMinimum: 100,
+  doubleMinimum: 300,
   // Номинал открытой клетки на «Плюсе» (спека 005, FR-11)
   plusLetterValue: 300,
   // Сколько шагов назад можно отменить (спека 005, Q4)

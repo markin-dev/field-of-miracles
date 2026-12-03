@@ -1,7 +1,7 @@
 # 005: План реализации
 
 - **Статус:** Approved <!-- Draft | Approved -->
-- **Спека:** [spec.md](./spec.md) (ревизия 4)
+- **Спека:** [spec.md](./spec.md) (ревизия 5)
 
 ## Подход
 
@@ -15,7 +15,7 @@
 | Слой | Файл | Что появляется / меняется |
 |---|---|---|
 | `game` | `src/game/types.ts` | `TurnPhase`, `TeamScore`; `phase` в раунде, `teamId` во вращении, `scores` в игре; действие `openCell`; `version: 4` |
-| `game` | `src/game/config.ts` | `wordBonus: 1000`, `doubleMinimum: 100`, `historyLimit: 50`, `plusLetterValue: 300` |
+| `game` | `src/game/config.ts` | `wordBonus: 1000`, `doubleMinimum: 300`, `historyLimit: 50`, `plusLetterValue: 300` |
 | `game` | `src/game/round/applyRoundAction.ts` | действия по фазам и секторам (таблица ниже) |
 | `game` | `src/game/round/finishRound.ts` | итог раунда, бонус, перенос очков |
 | `game` | `src/game/round/countLetterCells.ts` | сколько клеток откроет буква |
@@ -78,7 +78,7 @@ const useRevealedState = ({ getState, isSpinning }: {
 
 // ui/shared/getTurnHint.ts
 const getTurnHint = ({ state }: { state: GameState }): string => ...;
-// 'Крутите барабан' | 'Назовите букву или слово — 500 за каждую букву' | '… — ×2' |
+// 'Крутите барабан' | 'Назовите букву или слово — 500 за каждую букву' | '… — очки раунда ×2, при нуле — 300' |
 // 'Назовите номер клетки или слово. За каждую открытую клетку — 300 очков' | …
 ```
 
@@ -92,7 +92,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 | `spin` | `spinWheel` → Ноль | `lastSpin`, ход следующей, фаза `spin` |
 | `spin` | `spinWheel` → Приз / Поздравление / Снежок | `lastSpin`, фаза `spin` (крутит снова, Q5) |
 | `letter` | `nameLetter`, буква есть, сектор очков | +номинал × клеток к очкам раунда, фаза `spin`; слово открыто → `finishRound` |
-| `letter` | `nameLetter`, буква есть, ×2 | очки раунда × 2 (0 → 100), фаза `spin`; слово открыто → `finishRound` |
+| `letter` | `nameLetter`, буква есть, ×2 | очки раунда × 2 (0 → 300), фаза `spin`; слово открыто → `finishRound` |
 | `letter` | `nameLetter`, буквы нет | ход следующей, фаза `spin` |
 | `cell` | `openCell`, клетка закрыта | буква клетки — в названные, +300 × число клеток с этой буквой к очкам раунда, фаза `spin`; слово открыто → `finishRound` |
 | `letter`, `cell` | `guessWord` верно | `finishRound` с победой ходящей |
@@ -130,6 +130,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 |---|---|
 | AC-1, AC-8 | `applyRoundAction.test.ts`: буква и слово в фазе `spin` не меняют состояние; в `letter` / `cell` — меняют |
 | AC-2…AC-6 | `applyRoundAction.test.ts` по строкам таблицы правил хода; `countLetterCells.test.ts`, `getCellLetter.test.ts` |
+| AC-3 | `getTurnHint.test.ts` проверяет 300 очков при нуле в подсказке для ×2 |
 | AC-7 | `finishRound.test.ts` |
 | AC-9 | `updateHistory.test.ts`, `useGame.test.ts` (отмена, несколько отмен, после перезагрузки, после новой игры) |
 | AC-10 | `useWheelSpin.test.ts`: вращение с меньшим номером — фаза `hidden`, без анимации |
