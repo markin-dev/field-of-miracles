@@ -143,17 +143,11 @@ onBeforeUnmount(() => {
 }
 
 .pult-screen__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
   max-width: 1000px;
   margin-bottom: 24px;
 }
 
 .pult-screen__title {
-  margin: 0;
   font-size: 32px;
 }
 
