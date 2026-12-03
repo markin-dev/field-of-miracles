@@ -103,7 +103,7 @@ const spinWheel = (step: RoundStep, random: SpinRandom): GameState => {
     case 'zero':
       return passTurn(spun);
     case 'snowball':
-      // Бросать не в кого — команда сразу называет букву за 200 (спека 006, FR-9, ревизия 4)
+      // Бросать не в кого — команда сразу называет букву (спека 006, FR-9)
       return spun.state.teams.some(({ id }) => isSnowballTarget(spun, id)) ? spun.state : updateRound(spun, { phase: 'letter' });
     default:
       return spun.state;
@@ -128,7 +128,7 @@ const getPointsForLetter = ({ step, sector, cellCount }: { step: RoundStep; sect
     return points + GAME_CONFIG.prizeLetterValue * cellCount;
   }
 
-  // Снежок без цели — буква по 200 за клетку (спека 006, FR-9)
+  // Снежок без цели оплачивает каждую открытую клетку (спека 006, FR-9)
   if (sector.kind === 'snowball') {
     return points + GAME_CONFIG.snowballLetterValue * cellCount;
   }

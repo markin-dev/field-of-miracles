@@ -172,14 +172,15 @@ describe('applyRoundAction', () => {
       expect(scores['team-1']).toEqual({ total: 1000, round: 2300 });
     });
 
-    it('Should add 200 for every opened cell on snowball without target', () => {
-      const { scores } = applyRoundAction(afterSpin({ label: 'snowball' }), { type: 'nameLetter', letter: 'О' });
+    it('Should add 350 for every opened cell on snowball without target', () => {
+      const state = applyRoundAction(FAKE_STATE, { type: 'spinWheel', random: spinTo('snowball') });
+      const { round, scores } = applyRoundAction(state, { type: 'nameLetter', letter: 'О' });
 
-      expect(scores['team-1']).toEqual({ total: 1000, round: 700 });
+      expect([scores['team-1'], round?.phase, round?.currentTeamId]).toEqual([{ total: 1000, round: 1000 }, 'spin', 'team-1']);
     });
 
-    it('Should pass turn when letter is missing', () => {
-      const { round, scores } = applyRoundAction(afterSpin({ label: '500' }), { type: 'nameLetter', letter: 'Б' });
+    it.each(['500', 'snowball'])('Should pass turn when letter is missing on %s', (label) => {
+      const { round, scores } = applyRoundAction(afterSpin({ label }), { type: 'nameLetter', letter: 'Б' });
 
       expect([scores['team-1'].round, round?.namedLetters, round?.currentTeamId, round?.phase]).toEqual([300, ['Б'], 'team-2', 'spin']);
     });

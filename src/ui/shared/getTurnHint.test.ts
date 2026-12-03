@@ -86,7 +86,7 @@ describe('getTurnHint', () => {
       title: 'snowball without target',
       round: { phase: 'letter' },
       sector: 'snowball',
-      expected: 'Снежок: бросать не в кого. «Ёлочки»: назовите букву или слово — 200 за каждую букву',
+      expected: 'Снежок: бросать не в кого. «Ёлочки»: назовите букву или слово — 350 за каждую букву',
     },
     { title: 'spin after letter on snowball', round: {}, sector: 'snowball', expected: '«Ёлочки»: крутите барабан' },
     { title: 'spin after guessed letter', round: {}, sector: '500', expected: '«Ёлочки»: крутите барабан' },

@@ -1,7 +1,7 @@
 # 006: План реализации
 
 - **Статус:** Approved <!-- Draft | Approved -->
-- **Спека:** [spec.md](./spec.md) (ревизия 3)
+- **Спека:** [spec.md](./spec.md) (ревизия 5)
 
 ## Подход
 
@@ -17,7 +17,7 @@
 |---|---|---|
 | `game` | `src/game/wheel.ts` | без «Поздравления»: 17 секторов |
 | `game` | `src/game/types.ts` | `Sector` без `greeting`; фазы `prize`, `snowball`; `prizeTeamIds`, `lastSnowball` в раунде; действия `takePrize`, `declinePrize`, `throwSnowball`; `version: 5` |
-| `game` | `src/game/config.ts` | `prizeLetterValue: 1000`, `snowballAmount: 300` |
+| `game` | `src/game/config.ts` | `prizeLetterValue: 1000`, `snowballAmount: 300`, `snowballLetterValue: 350` для начисления и подсказки при снежке без цели (ревизия 5) |
 | `game` | `src/game/applySetupAction.ts`, `applyAction.ts` | новые действия раунда (в подготовке и после игры — без изменений) |
 | `game` | `src/game/round/applyRoundAction.ts` | правила по таблице ниже |
 | `game` | `src/game/round/startRound.ts` | `prizeTeamIds: []`, `lastSnowball: null` |
@@ -56,10 +56,11 @@ type GameAction =
 |---|---|---|
 | `spin` | `spinWheel` → Приз | `lastSpin`, фаза `prize` |
 | `spin` | `spinWheel` → Снежок, у других есть очки раунда | `lastSpin`, `lastSnowball: null`, фаза `snowball` |
-| `spin` | `spinWheel` → Снежок, бросать не в кого | `lastSpin`, `lastSnowball: null`, фаза `spin` |
+| `spin` | `spinWheel` → Снежок, бросать не в кого | `lastSpin`, `lastSnowball: null`, фаза `letter` |
 | `prize` | `takePrize` | команда — в `prizeTeamIds` и выбывшие; ход следующей, фаза `spin`; никого не осталось → `finishRound` без победителя |
 | `prize` | `declinePrize` | фаза `letter` |
 | `letter` | `nameLetter` на «Призе» | как сектор очков с номиналом 1000 |
+| `letter` | `nameLetter` на «Снежке» без цели | как сектор очков с номиналом 350 |
 | `snowball` | `throwSnowball`, соперник — другая команда с очками раунда | у соперника −min(300, его очки), у ходящей +столько же; `lastSnowball`; фаза `spin` |
 | `snowball` | `throwSnowball` в себя, в несуществующую команду или в команду с 0 | без изменений |
 | `prize`, `snowball` | `nameLetter`, `openCell`, `guessWord` | без изменений |
@@ -82,7 +83,8 @@ type GameAction =
 | AC-2 | `applyRoundAction.test.ts`: в фазе `prize` буква, клетка и слово без изменений |
 | AC-3, AC-4 | `applyRoundAction.test.ts`: `takePrize`; последняя команда → раунд без победителя; `finishRound.test.ts` уже покрывает перенос очков выбывших |
 | AC-5 | `applyRoundAction.test.ts`: `declinePrize` и буква за 1000 |
-| AC-7, AC-8 | `applyRoundAction.test.ts`: снежок 500 → 200/+300, 120 → 0/+120, общий счёт не меняется; бросать не в кого — фаза `spin` |
+| AC-7 | `applyRoundAction.test.ts`: снежок 500 → 200/+300, 120 → 0/+120, общий счёт не меняется |
+| AC-8 | `applyRoundAction.test.ts` проверяет +700 за две открытые клетки и переход хода при промахе. `getTurnHint.test.ts` проверяет подсказку про 350 очков |
 | AC-9 | `updateHistory`/`useGame` уже покрывают отмену любого действия; плюс тест, что `takePrize` и `throwSnowball` возвращают новое состояние (попадают в стопку) |
 | AC-10 | `getTurnHint.test.ts` по всем подсказкам FR-10; вручную |
 | AC-11 | `BoardTeamStrip.test.ts` («Приз!»); вручную при 1920 × 1080 |
