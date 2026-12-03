@@ -9,8 +9,8 @@
 
       <div class="pult-screen__tools">
         <!-- Настройка табло, а не ход игры: подтверждение и отмена не нужны (спека 009, FR-9…FR-11) -->
-        <PultButton :icon="isMuted ? 'mute' : 'volume'" @click="soundSettings.toggleMuted">
-          {{ isMuted ? 'Без звука' : 'Звук' }}
+        <PultButton :icon="isMuted ? 'mute' : 'volume'" :aria-pressed="!isMuted" @click="soundSettings.toggleMuted">
+          <span :class="{ 'pult-screen__muted-label': isMuted }">Звук</span>
         </PultButton>
 
         <PultButton icon="waveform" :disabled="isMuted" @click="soundSettings.requestPreview('jingle')">
@@ -164,5 +164,9 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 12px;
   max-inline-size: 100%;
+}
+
+.pult-screen__muted-label {
+  text-decoration: line-through;
 }
 </style>
