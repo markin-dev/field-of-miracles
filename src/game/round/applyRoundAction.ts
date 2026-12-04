@@ -116,25 +116,23 @@ const continueAfterOpening = (step: RoundStep): GameState =>
     ? finishRound({ state: step.state, outcome: { kind: 'won', teamId: step.round.currentTeamId } })
     : step.state;
 
-const getPointsForLetter = ({ step, sector, cellCount }: { step: RoundStep; sector: Sector; cellCount: number }): number => {
+const scoreSector = ({ step, sector, cellCount }: { step: RoundStep; sector: Sector | null; cellCount: number }): GameState => {
   const points = getRoundPoints(step);
 
-  if (sector.kind === 'points') {
-    return points + sector.value * cellCount;
+  switch (sector?.kind) {
+    case 'points':
+      return setRoundPoints(step, points + sector.value * cellCount);
+    case 'plus':
+      return setRoundPoints(step, points + GAME_CONFIG.plusLetterValue * cellCount);
+    case 'prize':
+      return setRoundPoints(step, points + GAME_CONFIG.prizeLetterValue * cellCount);
+    case 'snowball':
+      return setRoundPoints(step, points + GAME_CONFIG.snowballLetterValue * cellCount);
+    case 'double':
+      return setRoundPoints(step, points > 0 ? points * 2 : GAME_CONFIG.doubleMinimum);
+    default:
+      return step.state;
   }
-
-  // Отказ от приза — буква по 1000 за клетку (спека 006, FR-5)
-  if (sector.kind === 'prize') {
-    return points + GAME_CONFIG.prizeLetterValue * cellCount;
-  }
-
-  // Снежок без цели оплачивает каждую открытую клетку (спека 006, FR-9)
-  if (sector.kind === 'snowball') {
-    return points + GAME_CONFIG.snowballLetterValue * cellCount;
-  }
-
-  // ×2: удваиваем сколько есть, при нуле — минимум (docs/product.md, Q4)
-  return points > 0 ? points * 2 : GAME_CONFIG.doubleMinimum;
 };
 
 const nameLetter = (step: RoundStep, rawLetter: string): GameState => {
@@ -155,7 +153,7 @@ const nameLetter = (step: RoundStep, rawLetter: string): GameState => {
     return passTurn(named);
   }
 
-  const scored = setRoundPoints(named, getPointsForLetter({ step, sector, cellCount }));
+  const scored = scoreSector({ step: named, sector, cellCount });
 
   return continueAfterOpening(toStep(scored, { ...named.round, phase: 'spin' }));
 };
@@ -175,7 +173,7 @@ const openCell = (step: RoundStep, cellNumber: number): GameState => {
   }
 
   const cellCount = countLetterCells({ answer, letter });
-  const scored = setRoundPoints(step, getRoundPoints(step) + GAME_CONFIG.plusLetterValue * cellCount);
+  const scored = scoreSector({ step, sector: { kind: 'plus' }, cellCount });
 
   return continueAfterOpening(
     toStep(scored, { ...step.round, namedLetters: [...step.round.namedLetters, letter], phase: 'spin' }),
@@ -191,7 +189,9 @@ const guessWord = (step: RoundStep, isCorrect: boolean): GameState => {
   }
 
   if (isCorrect) {
-    return finishRound({ state, outcome: { kind: 'won', teamId: round.currentTeamId } });
+    const scored = scoreSector({ step, sector: getSpunSector(step), cellCount: 1 });
+
+    return finishRound({ state: scored, outcome: { kind: 'won', teamId: round.currentTeamId } });
   }
 
   const eliminatedTeamIds = [...round.eliminatedTeamIds, round.currentTeamId];

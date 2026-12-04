@@ -1,7 +1,7 @@
 # 005: План реализации
 
 - **Статус:** Approved <!-- Draft | Approved -->
-- **Спека:** [spec.md](./spec.md) (ревизия 5)
+- **Спека:** [spec.md](./spec.md) (ревизия 6)
 
 ## Подход
 
@@ -95,7 +95,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 | `letter` | `nameLetter`, буква есть, ×2 | очки раунда × 2 (0 → 300), фаза `spin`; слово открыто → `finishRound` |
 | `letter` | `nameLetter`, буквы нет | ход следующей, фаза `spin` |
 | `cell` | `openCell`, клетка закрыта | буква клетки — в названные, +300 × число клеток с этой буквой к очкам раунда, фаза `spin`; слово открыто → `finishRound` |
-| `letter`, `cell` | `guessWord` верно | `finishRound` с победой ходящей |
+| `letter`, `cell` | `guessWord` верно | применить выпавший сектор один раз к очкам раунда и передать результат в `finishRound` для начисления бонуса |
 | `letter`, `cell` | `guessWord` неверно | выбывает, ход следующей, фаза `spin`; никого не осталось → `finishRound` без победителя |
 | любая | `passTurn` | ход следующей, фаза `spin` |
 | любая | `revealWord` | `finishRound` без победителя |
@@ -132,6 +132,7 @@ const getTurnHint = ({ state }: { state: GameState }): string => ...;
 | AC-2…AC-6 | `applyRoundAction.test.ts` по строкам таблицы правил хода; `countLetterCells.test.ts`, `getCellLetter.test.ts` |
 | AC-3 | `getTurnHint.test.ts` проверяет 300 очков при нуле в подсказке для ×2 |
 | AC-7 | `finishRound.test.ts` |
+| AC-16 | `applyRoundAction.test.ts` проверяет все доступные для слова сектора, ×2 при нуле и положительном счёте, а также неверный ответ |
 | AC-9 | `updateHistory.test.ts`, `useGame.test.ts` (отмена, несколько отмен, после перезагрузки, после новой игры) |
 | AC-10 | `useWheelSpin.test.ts`: вращение с меньшим номером — фаза `hidden`, без анимации |
 | AC-11 | `getTurnHint.test.ts` + вручную |

@@ -204,7 +204,7 @@ const outcomeText = computed(() => {
 
   const winner = props.state.teams.find(({ id }) => id === outcome.teamId);
 
-  return `Отгадала команда «${winner?.name ?? ''}» (+${GAME_CONFIG.wordBonus})`;
+  return `Отгадала команда «${winner?.name ?? ''}» (бонус +${GAME_CONFIG.wordBonus})`;
 });
 
 const spinWheel = (): void => {

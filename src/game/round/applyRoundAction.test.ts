@@ -262,12 +262,17 @@ describe('applyRoundAction', () => {
     });
 
     it.each([
-      ['letter', '500'],
-      ['cell', 'plus'],
-    ] satisfies [string, string][])('Should win round with bonus instead of %s', (_title, label) => {
-      const { round, scores } = applyRoundAction(afterSpin({ label }), { type: 'guessWord', isCorrect: true });
+      ['500', 300, 2800],
+      ['plus', 0, 2300],
+      ['snowball', 0, 2350],
+      ['prize', 0, 3000],
+      ['double', 400, 2800],
+      ['double', 0, 2300],
+    ] satisfies [string, number, number][])('Should apply %s once to %i round points before the word bonus', (label, points, total) => {
+      const state = afterSpin({ label, score: { total: 1000, round: points } });
+      const { round, scores } = applyRoundAction(state, { type: 'guessWord', isCorrect: true });
 
-      expect([round?.outcome, scores['team-1']]).toEqual([{ kind: 'won', teamId: 'team-1' }, { total: 2300, round: 0 }]);
+      expect([round?.outcome, scores['team-1']]).toEqual([{ kind: 'won', teamId: 'team-1' }, { total, round: 0 }]);
     });
 
     it.each([
@@ -280,9 +285,10 @@ describe('applyRoundAction', () => {
     });
 
     it('Should eliminate team and pass turn when word is wrong', () => {
-      const { round } = applyRoundAction(afterSpin({ label: '500' }), { type: 'guessWord', isCorrect: false });
+      const state = afterSpin({ label: '500' });
+      const { round, scores } = applyRoundAction(state, { type: 'guessWord', isCorrect: false });
 
-      expect([round?.eliminatedTeamIds, round?.currentTeamId, round?.phase]).toEqual([['team-1'], 'team-2', 'spin']);
+      expect([round?.eliminatedTeamIds, round?.currentTeamId, round?.phase, scores]).toEqual([['team-1'], 'team-2', 'spin', state.scores]);
     });
 
     it('Should end round without winner when last team is wrong', () => {

@@ -176,7 +176,7 @@ const outcomeText = computed(() => {
 
   const winner = shownState.value.teams.find(({ id }) => id === outcome.teamId);
 
-  return `Отгадала команда «${winner?.name ?? ''}»! +${GAME_CONFIG.wordBonus}`;
+  return `Отгадала команда «${winner?.name ?? ''}»! Бонус +${GAME_CONFIG.wordBonus}`;
 });
 
 onMounted(() => {
