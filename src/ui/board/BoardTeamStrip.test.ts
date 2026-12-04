@@ -37,7 +37,7 @@ describe('BoardTeamStrip', () => {
   it.each([
     ['Приз', ['team-1']],
     ['Выбыла', []],
-  ] satisfies [string, string[]][])('Should keep scores and snowball target visible with status %s', async (status, prizes) => {
+  ] satisfies [string, string[]][])('Should show round score with snowball target before total with status %s', async (status, prizes) => {
     const wrapper = createWrapper('team-2', prizes);
 
     await wrapper.setProps({
@@ -51,8 +51,8 @@ describe('BoardTeamStrip', () => {
     expect([
       card.classes().includes('board-team-strip__team--out'),
       card.get('.board-team-strip__status').text(),
-      card.findAll('dd').map((value) => value.text()),
-    ]).toEqual([true, status, ['1700', '❄ 450']]);
+      card.findAll('dt, dd').map((cell) => cell.text()),
+    ]).toEqual([true, status, ['Раунд', '❄450', 'Общий', '1700']]);
   });
 
   it('Should show zero round points after the snowball', async () => {

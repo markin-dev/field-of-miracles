@@ -26,13 +26,18 @@
       </div>
 
       <dl class="board-team-strip__scores">
-        <dt>Общий</dt>
-        <dd class="board-team-strip__total">{{ scores[team.id]?.total ?? 0 }}</dd>
         <dt class="board-team-strip__round">Раунд</dt>
         <dd class="board-team-strip__round">
-          <span v-if="snowballTargetIds.includes(team.id)" role="img" aria-label="Цель для снежка">❄</span>
-          {{ scores[team.id]?.round ?? 0 }}
+          <span
+            v-if="snowballTargetIds.includes(team.id)"
+            class="board-team-strip__snowball-target"
+            role="img"
+            aria-label="Цель для снежка"
+          >❄</span>
+          <span class="board-team-strip__round-value">{{ scores[team.id]?.round ?? 0 }}</span>
         </dd>
+        <dt>Общий</dt>
+        <dd>{{ scores[team.id]?.total ?? 0 }}</dd>
       </dl>
     </li>
   </ul>
@@ -138,12 +143,16 @@ withDefaults(
   white-space: nowrap;
 }
 
-.board-team-strip__total {
-  font-size: 54px;
-}
-
 .board-team-strip__round {
   color: #c5e8ff;
+}
+
+.board-team-strip__snowball-target {
+  margin-inline-end: 0.25em;
+}
+
+.board-team-strip__round-value {
+  font-size: 54px;
 }
 
 .board-team-strip__team--out {
