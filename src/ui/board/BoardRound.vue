@@ -253,6 +253,8 @@ onBeforeUnmount(() => {
 
 /* Вопрос в 2–3 строки — не меньше 54 px (спека 003, NFR-1) */
 .board-round__question {
+  position: relative;
+  z-index: 1;
   margin: 0;
   font-size: 54px;
   line-height: 1.2;
@@ -297,6 +299,11 @@ onBeforeUnmount(() => {
 .board-round--two-rows .board-round__message {
   height: auto;
   min-height: 65px;
+}
+
+.board-round--two-rows .board-round__question {
+  /* Наклонная табличка выступает за край низкой шапки. */
+  margin-top: 48px;
 }
 
 .board-round--two-rows .board-round__teams {
