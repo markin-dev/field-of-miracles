@@ -3,6 +3,14 @@ export const SHORT_DEBUG_TEAMS = ['Ёлочки', 'Шишки', 'Снежинк�
 
 export const SHORT_TEAM_COUNTS = [2, 3, 4];
 
+export const MAX_LENGTH_DEBUG_TEAMS = [
+  'Хранители снегопадов',
+  'Арктические пингвины',
+  'Праздничные хлопушки',
+  'Мандариновая гвардия',
+  'Охотники за снежками',
+];
+
 export const LONG_DEBUG_TEAMS = [
   'Снежные королевы',
   'Мандариновый десант',

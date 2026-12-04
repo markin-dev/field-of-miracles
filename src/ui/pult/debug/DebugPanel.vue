@@ -46,6 +46,10 @@
           {{ count }} команды
         </button>
 
+        <PultButton class="debug-panel__button" size="sm" @click="quickStart(MAX_LENGTH_DEBUG_TEAMS)">
+          5 команд с названиями по {{ GAME_CONFIG.maxTeamNameLength }} символов
+        </PultButton>
+
         <button class="debug-panel__button" type="button" @click="quickStart(LONG_DEBUG_TEAMS)">6 команд с длинными названиями</button>
       </div>
     </section>
@@ -148,6 +152,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { GAME_CONFIG } from '@/game/config';
 import { ALPHABET } from '@/game/round/alphabet';
 import { countLetterCells } from '@/game/round/countLetterCells';
 import type { GameAction, GameState, TeamScore } from '@/game/types';
@@ -158,7 +163,8 @@ import { DEBUG_SPEED, type DebugSettings } from '@/ui/composables/useDebugSettin
 import { createRoundRandom } from '@/ui/shared/createRoundRandom';
 import { createSectorSpinRandom } from '@/ui/shared/createSectorSpinRandom';
 import { getSectorLabel } from '@/ui/shared/sectorView';
-import { LONG_DEBUG_TEAMS, SHORT_DEBUG_TEAMS, SHORT_TEAM_COUNTS } from './debugTeams';
+import PultButton from '@/ui/pult/PultButton.vue';
+import { LONG_DEBUG_TEAMS, MAX_LENGTH_DEBUG_TEAMS, SHORT_DEBUG_TEAMS, SHORT_TEAM_COUNTS } from './debugTeams';
 
 const props = withDefaults(defineProps<{
   state: GameState;

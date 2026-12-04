@@ -24,7 +24,7 @@
 | `ui` | `src/ui/board/BoardWheel.vue` | фаза `static` — барабан виден без надписи результата; длительность вращения — пропсом |
 | `ui` | `src/ui/board/BoardRound.vue` | статичный барабан и скорость — из `useDebugSettings` |
 | `ui` | `src/ui/pult/debug/DebugPanel.vue` | панель «Отладка» (`<details>`): барабан, сектора, быстрые переходы, очки, ход, буквы |
-| `ui` | `src/ui/pult/debug/debugTeams.ts` | названия команд для быстрого старта: 2 коротких и 6 длинных (до 20 символов) |
+| `ui` | `src/ui/pult/debug/debugTeams.ts` | наборы для быстрого старта: 2–4 коротких названия, 5 названий предельной длины или 6 длинных |
 | `ui` | `src/ui/pult/PultScreen.vue` | панель по метке, сброс настроек без метки |
 | `ui` | `src/ui/pult/round/RoundView.vue` | `useWheelSpin` с той же скоростью, что у табло, — иначе кнопки пульта разблокируются не вовремя |
 
