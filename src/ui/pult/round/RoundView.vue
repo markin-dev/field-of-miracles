@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import { getSnowballTargets } from '@/game/round/getSnowballTargets';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { GAME_CONFIG } from '@/game/config';
 import { getWordCells } from '@/game/round/getWordCells';
@@ -177,10 +178,7 @@ const canThrowSnowball = computed(() => isWaiting.value && turnPhase.value === '
 // Слово — только после вращения, вместо буквы или номера клетки (спека 005, FR-4; спека 006, FR-2)
 const canGuess = computed(() => isWaiting.value && (turnPhase.value === 'letter' || turnPhase.value === 'cell'));
 
-// Снежок — в другую команду с очками раунда, в том числе выбывшую (спека 006, FR-7)
-const snowballTargets = computed(() =>
-  props.state.teams.filter(({ id }) => id !== round.value?.currentTeamId && (props.state.scores[id]?.round ?? 0) > 0),
-);
+const snowballTargets = computed(() => getSnowballTargets(props.state));
 
 const turnHint = computed(() => getTurnHint(shownState.value));
 const sectorLabel = computed(() => getSpinLabel(round.value?.lastSpin ?? null));

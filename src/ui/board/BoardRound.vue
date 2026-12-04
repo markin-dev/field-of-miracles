@@ -1,11 +1,13 @@
 <template>
-  <div v-if="round !== null && question !== null" class="board-round">
+  <div v-if="round !== null && question !== null" class="board-round" :class="{ 'board-round--two-rows': hasTwoTeamRows }">
     <header class="board-round__header">
       <BoardTitle is-compact />
       <div class="board-round__status">
         <p class="board-round__number">Раунд {{ shownState.currentRound }} из {{ shownState.roundCount }}</p>
         <!-- Пока барабан крутится, сектор не подписан — иначе итог виден раньше остановки -->
-        <p v-if="sectorLabel !== '' && phase === 'hidden'" class="board-round__sector">Сектор: {{ sectorLabel }}</p>
+        <p v-if="sectorLabel !== '' && phase === 'hidden'" class="board-round__sector">
+          Сектор: {{ sectorLabel }}<template v-if="snowballTargetIds.length > 0"> · ❄ Цель для снежка</template>
+        </p>
       </div>
     </header>
 
@@ -26,10 +28,12 @@
     <BoardTeamStrip
       class="board-round__teams"
       :teams="shownState.teams"
+      :has-two-rows="hasTwoTeamRows"
       :current-team-id="isRoundOver ? '' : round.currentTeamId"
       :eliminated-team-ids="round.eliminatedTeamIds"
       :scores="shownState.scores"
       :prize-team-ids="round.prizeTeamIds"
+      :snowball-target-ids="snowballTargetIds"
     />
 
     <BoardAlphabet :named-letters="round.namedLetters" />
@@ -48,6 +52,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getSnowballTargets } from '@/game/round/getSnowballTargets';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameState } from '@/game/types';
 import { GAME_CONFIG } from '@/game/config';
@@ -73,6 +78,7 @@ import { isRoundJustWon } from './isRoundJustWon';
 // Зона слова в пикселях сцены — см. «Табло: раскладка» в specs/005-turns-scoring/plan.md и specs/010-new-year-look/plan.md
 const WORD_AREA_WIDTH = 1880;
 const WORD_AREA_HEIGHT = 250;
+const TWO_ROW_WORD_AREA_HEIGHT = 196;
 const MAX_CELL_SIZE = 150;
 const MIN_CELL_SIZE = 90;
 // Клетки одной буквы переворачиваются по очереди (спека 010, FR-7)
@@ -112,6 +118,12 @@ const wheelPhase = computed(() => (phase.value === 'hidden' && debugSettings.set
 const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => phase.value === 'spinning' });
 const shownState = revealed.revealedState;
 const round = computed(() => shownState.value.round);
+const hasTwoTeamRows = computed(() => shownState.value.teams.length > 4);
+
+const snowballTargetIds = computed(() =>
+  phase.value === 'spinning' ? [] : getSnowballTargets(shownState.value).map(({ id }) => id),
+);
+
 const isRoundOver = computed(() => round.value !== null && round.value.outcome !== null);
 
 const question = computed(() =>
@@ -128,7 +140,7 @@ const layout = computed(() =>
   getWordLayout({
     wordLengths: words.value.map((word) => word.length),
     areaWidth: WORD_AREA_WIDTH,
-    areaHeight: WORD_AREA_HEIGHT,
+    areaHeight: hasTwoTeamRows.value ? TWO_ROW_WORD_AREA_HEIGHT : WORD_AREA_HEIGHT,
     maxCellSize: MAX_CELL_SIZE,
     minCellSize: MIN_CELL_SIZE,
   }),
@@ -267,5 +279,27 @@ onBeforeUnmount(() => {
 
 .board-round__teams {
   height: 260px;
+}
+
+.board-round--two-rows {
+  gap: 8px;
+}
+
+.board-round--two-rows .board-round__header {
+  height: 126px;
+}
+
+.board-round--two-rows .board-round__number {
+  margin-top: 0;
+  font-size: 54px;
+}
+
+.board-round--two-rows .board-round__message {
+  height: auto;
+  min-height: 65px;
+}
+
+.board-round--two-rows .board-round__teams {
+  height: auto;
 }
 </style>

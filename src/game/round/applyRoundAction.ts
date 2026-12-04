@@ -5,6 +5,7 @@ import { ALPHABET } from './alphabet';
 import { countLetterCells } from './countLetterCells';
 import { finishRound } from './finishRound';
 import { getCellLetter } from './getCellLetter';
+import { getSnowballTargets } from './getSnowballTargets';
 import { getNextTeamId } from './getNextTeamId';
 import { isWordOpened } from './isWordOpened';
 import { normalizeLetter } from './normalizeLetter';
@@ -37,14 +38,6 @@ const setRoundPoints = ({ state, round }: RoundStep, points: number): GameState 
 
   return { ...state, scores: { ...state.scores, [round.currentTeamId]: { ...score, round: points } } };
 };
-
-const getTeamRoundPoints = (state: GameState, teamId: string): number => (state.scores[teamId] ?? ZERO_SCORE).round;
-
-// Снежок бросают в другую команду с очками раунда, в том числе выбывшую (спека 006, FR-7, Q3)
-const isSnowballTarget = ({ state, round }: RoundStep, teamId: string): boolean =>
-  teamId !== round.currentTeamId &&
-  state.teams.some(({ id }) => id === teamId) &&
-  getTeamRoundPoints(state, teamId) > 0;
 
 const getAnswer = ({ state, round }: RoundStep): string => state.questionSet.questions[round.questionIndex].answer;
 
@@ -104,7 +97,7 @@ const spinWheel = (step: RoundStep, random: SpinRandom): GameState => {
       return passTurn(spun);
     case 'snowball':
       // Бросать не в кого — команда сразу называет букву (спека 006, FR-9)
-      return spun.state.teams.some(({ id }) => isSnowballTarget(spun, id)) ? spun.state : updateRound(spun, { phase: 'letter' });
+      return getSnowballTargets(spun.state).length > 0 ? spun.state : updateRound(spun, { phase: 'letter' });
     default:
       return spun.state;
   }
@@ -223,7 +216,7 @@ const takePrize = (step: RoundStep): GameState => {
 
 // Снежок: до 300 очков раунда соперника переходят бросившей команде; общий счёт не трогается (спека 006, FR-8)
 const throwSnowball = (step: RoundStep, targetTeamId: string): GameState => {
-  if (!isSnowballTarget(step, targetTeamId)) {
+  if (!getSnowballTargets(step.state).some(({ id }) => id === targetTeamId)) {
     return step.state;
   }
 

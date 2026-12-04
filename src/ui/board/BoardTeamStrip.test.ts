@@ -34,10 +34,32 @@ describe('BoardTeamStrip', () => {
     expect(getCurrentFlags(wrapper)).toEqual([false, true]);
   });
 
-  it('Should show prize instead of round points for team with prize', () => {
-    const wrapper = createWrapper('team-2', ['team-1']);
-    const hasPrize = wrapper.findAll('[data-test="team-card"]').map((card) => card.find('[data-test="team-prize"]').exists());
+  it.each([
+    ['Приз', ['team-1']],
+    ['Выбыла', []],
+  ] satisfies [string, string[]][])('Should keep scores and snowball target visible with status %s', async (status, prizes) => {
+    const wrapper = createWrapper('team-2', prizes);
 
-    expect(hasPrize).toEqual([true, false]);
+    await wrapper.setProps({
+      eliminatedTeamIds: ['team-1'],
+      scores: { 'team-1': { total: 1700, round: 450 } },
+      snowballTargetIds: ['team-1'],
+    });
+
+    const card = wrapper.get('[data-test="team-card"]');
+
+    expect([
+      card.classes().includes('board-team-strip__team--out'),
+      card.get('.board-team-strip__status').text(),
+      card.findAll('dd').map((value) => value.text()),
+    ]).toEqual([true, status, ['1700', '❄ 450']]);
+  });
+
+  it('Should show zero round points after the snowball', async () => {
+    const wrapper = createWrapper('team-2', ['team-1']);
+
+    await wrapper.setProps({ scores: { 'team-1': { total: 1700, round: 0 } } });
+
+    expect(wrapper.get('[data-test="team-card"]').get('dd.board-team-strip__round').text()).toBe('0');
   });
 });

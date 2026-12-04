@@ -20,10 +20,11 @@ const SIZE_STEP = 2;
 // Размер шрифта под ширину блока: слово не шире блока, строк не больше maxLines (спека 005, FR-16a).
 // Меряет сам браузер; размер ставится прямо в style — его меняет только этот композабл
 export const useFitText = ({ getElement, getText, maxSize, minSize, maxLines, lineHeight }: UseFitTextParams): UseFitText => {
-  const tracker: { observer: ResizeObserver | null; stopWatch: (() => void) | null; width: number } = {
+  const tracker: { observer: ResizeObserver | null; stopWatch: (() => void) | null; width: number; frame: number | null } = {
     observer: null,
     stopWatch: null,
     width: -1,
+    frame: null,
   };
 
   const fit = (): void => {
@@ -49,7 +50,13 @@ export const useFitText = ({ getElement, getText, maxSize, minSize, maxLines, li
 
     if (width !== tracker.width) {
       tracker.width = width;
-      fit();
+      // Подбор меняет высоту наблюдаемого текста. Обновляем его после цикла измерения.
+      if (tracker.frame === null) {
+        tracker.frame = requestAnimationFrame(() => {
+          tracker.frame = null;
+          fit();
+        });
+      }
     }
   };
 
@@ -68,6 +75,12 @@ export const useFitText = ({ getElement, getText, maxSize, minSize, maxLines, li
   const destroy = (): void => {
     tracker.stopWatch?.();
     tracker.observer?.disconnect();
+
+    if (tracker.frame !== null) {
+      cancelAnimationFrame(tracker.frame);
+      tracker.frame = null;
+    }
+
     tracker.stopWatch = null;
     tracker.observer = null;
   };
