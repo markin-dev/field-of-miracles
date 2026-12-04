@@ -75,6 +75,7 @@ withDefaults(
 }
 
 .board-team-strip__team {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -85,7 +86,18 @@ withDefaults(
   background: #1a3761;
   border: 3px solid #6c849d;
   border-radius: 16px;
-  transition: background-color 0.3s, border-color 0.3s;
+  transition: background-color 0.4s, border-color 0.3s;
+}
+
+.board-team-strip__team::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: 0 0 16px rgba(255, 223, 137, 0.35);
+  opacity: 0;
+  transition: opacity 0.4s;
 }
 
 .board-team-strip__heading {
@@ -144,7 +156,12 @@ withDefaults(
 }
 
 .board-team-strip__team--current {
+  background-color: #254879;
   box-shadow: inset 0 5px #ffdf89;
+}
+
+.board-team-strip__team--current::after {
+  opacity: 1;
 }
 
 .board-team-strip--two-rows {
