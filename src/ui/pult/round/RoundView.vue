@@ -4,19 +4,19 @@
       <p class="round-view__round">Раунд {{ state.currentRound }} из {{ state.roundCount }}</p>
       <p class="round-view__question">{{ question.text }}</p>
 
-      <p class="round-view__answer">
-        Ответ: <strong class="round-view__answer-text">{{ question.answer }}</strong>
-      </p>
+      <div class="round-view__answer">
+        <p class="round-view__answer-prompt">Наведите мышь, чтобы увидеть ответ</p>
 
-      <WordCells
-        class="round-view__word"
-        :words="words"
-        :cell-size="48"
-        is-answer-visible
-        is-numbered
-        :is-selectable="canOpenCell"
-        @select="(cellNumber) => dispatch({ type: 'openCell', cellNumber })"
-      />
+        <WordCells
+          class="round-view__word"
+          :words="words"
+          :cell-size="48"
+          is-answer-visible
+          is-numbered
+          :is-selectable="canOpenCell"
+          @select="(cellNumber) => dispatch({ type: 'openCell', cellNumber })"
+        />
+      </div>
     </section>
 
     <section class="round-view__block">
@@ -295,18 +295,43 @@ onBeforeUnmount(() => {
 }
 
 .round-view__answer {
-  margin: 12px 0 0;
-  font-size: 18px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 124px;
+  margin-top: 16px;
+  overflow: hidden;
+  background: var(--night-800);
+  border: 1px solid var(--night-500);
+  border-radius: 12px;
 }
 
-.round-view__answer-text {
-  color: var(--gold);
-  letter-spacing: 1px;
+.round-view__answer-prompt {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 16px;
+  text-align: center;
 }
 
 .round-view__word {
-  margin-top: 16px;
+  position: absolute;
+  inset: 0;
+  align-content: safe center;
   justify-content: flex-start;
+  padding: 8px 12px;
+  overflow: auto;
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .round-view__answer:hover .round-view__answer-prompt {
+    visibility: hidden;
+  }
+
+  .round-view__answer:hover .round-view__word {
+    visibility: visible;
+  }
 }
 
 .round-view__teams {
