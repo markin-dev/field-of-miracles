@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TEST_QUESTIONS } from '@/game/questions/testQuestions';
 import { createInitialState } from '@/game/createInitialState';
 import type { GameState } from '@/game/types';
 import { GAME_STORAGE_KEY, HISTORY_STORAGE_KEY, useGame } from './useGame';
@@ -93,6 +94,46 @@ describe('useGame', () => {
   });
 
   describe('undo', () => {
+    it('Should restore standings and imports separately after reloading an extended game', () => {
+      const initial: GameState = {
+        ...PLAYING_STATE,
+        roundCount: 1,
+        questionSet: { source: { kind: 'test' }, questions: TEST_QUESTIONS.slice(0, 1) },
+        scores: { 'team-1': { total: 100, round: 0 }, 'team-2': { total: 0, round: 0 } },
+      };
+
+      const game = initGame(JSON.stringify(initial));
+
+      game.dispatch({ type: 'revealWord' });
+      game.dispatch({ type: 'finishGame' });
+      game.dispatch({ type: 'revealNextPlace' });
+
+      const standings = game.state.value;
+
+      game.dispatch({ type: 'appendQuestions', questions: TEST_QUESTIONS });
+
+      const imported = game.state.value;
+
+      game.dispatch({ type: 'appendQuestions', questions: TEST_QUESTIONS });
+      game.dispatch({ type: 'extendGame', additionalRounds: 1, random: { questionRoll: 0, teamRoll: 0 } });
+      game.destroy();
+
+      const restored = useGame();
+
+      restored.init();
+
+      const extended = restored.state.value;
+
+      restored.undo();
+
+      const afterUndo = restored.state.value;
+
+      restored.undo();
+      restored.destroy();
+
+      expect([extended, afterUndo, restored.state.value]).toEqual([game.state.value, imported, standings]);
+    });
+
     it('Should return state before last action', () => {
       const { state, dispatch, undo } = initGame(JSON.stringify(PLAYING_STATE));
 

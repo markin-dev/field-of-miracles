@@ -4,52 +4,25 @@
 
     <p class="questions-panel__source">{{ sourceLabel }}</p>
 
-    <div class="questions-panel__actions">
-      <PultButton icon="upload" variant="primary" size="sm" @click="chooseFile">Загрузить вопросы</PultButton>
-
-      <PultButton v-if="questionSet.source.kind === 'file'" icon="restart" size="sm" @click="resetToTest">
+    <QuestionList :questions="questionSet.questions" :context="questionSet" @load="replaceQuestions">
+      <PultButton v-if="questionSet.source.kind !== 'test'" icon="restart" size="sm" @click="resetToTest">
         Вернуть тестовые вопросы
       </PultButton>
 
       <PultButton icon="download" size="sm" @click="downloadExample">Скачать пример файла</PultButton>
-
-      <PultButton :icon="isListVisible ? 'eyeOff' : 'eye'" size="sm" @click="isListVisible = !isListVisible">
-        {{ isListVisible ? 'Скрыть вопросы' : 'Показать вопросы' }}
-      </PultButton>
-    </div>
-
-    <input ref="fileInput" class="questions-panel__file" type="file" accept=".txt,text/plain" @change="loadFile" />
-
-    <div v-if="fileErrors.length > 0" class="questions-panel__errors">
-      <p class="questions-panel__errors-title">Файл «{{ rejectedFileName }}» не загружен — исправьте ошибки и загрузите снова:</p>
-
-      <ul class="questions-panel__errors-list">
-        <li v-for="error in fileErrors" :key="`${error.blockNumber}-${error.message}`">
-          <template v-if="error.blockNumber > 0">Блок {{ error.blockNumber }} («{{ error.preview }}»): </template>
-          {{ error.message }}
-        </li>
-      </ul>
-    </div>
-
-    <ol v-if="isListVisible" class="questions-panel__list">
-      <li v-for="(question, index) in questionSet.questions" :key="index" class="questions-panel__question">
-        <span class="questions-panel__text">{{ question.text }}</span>
-        <span class="questions-panel__answer">{{ question.answer }}</span>
-      </li>
-    </ol>
+    </QuestionList>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed } from 'vue';
 import { formatQuestionsFile } from '@/game/questions/formatQuestionsFile';
-import { parseQuestionsFile, type QuestionFileError } from '@/game/questions/parseQuestionsFile';
 import { TEST_QUESTIONS } from '@/game/questions/testQuestions';
-import type { QuestionSet } from '@/game/types';
+import type { Question, QuestionSet } from '@/game/types';
 import { downloadTextFile } from '@/platform/files/downloadTextFile';
-import { readTextFile } from '@/platform/files/readTextFile';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import PultButton from '@/ui/pult/PultButton.vue';
+import QuestionList from '@/ui/pult/QuestionList.vue';
 import { pluralize } from '@/ui/shared/pluralize';
 
 const EXAMPLE_FILE_NAME = 'пример-вопросов.txt';
@@ -63,13 +36,6 @@ const emit = defineEmits<{
   change: [questionSet: QuestionSet];
 }>();
 
-const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
-const fileErrors = ref<QuestionFileError[]>([]);
-const rejectedFileName = ref('');
-
-// Вопросы скрыты по умолчанию: рядом с пультом могут оказаться игроки (спека 002, Q2)
-const isListVisible = ref(false);
-
 const sourceLabel = computed(() => {
   const { source, questions } = props.questionSet;
   const count = questions.length;
@@ -78,10 +44,12 @@ const sourceLabel = computed(() => {
     return `Тестовые вопросы (${count})`;
   }
 
+  if (source.kind === 'combined') {
+    return `Объединённый набор (${count})`;
+  }
+
   return `Файл «${source.fileName}» (${count} ${pluralize({ count, forms: ['вопрос', 'вопроса', 'вопросов'] })})`;
 });
-
-const chooseFile = (): void => fileInput.value?.click();
 
 const confirmReplace = async (newFileName: string): Promise<boolean> => {
   const { source } = props.questionSet;
@@ -91,46 +59,25 @@ const confirmReplace = async (newFileName: string): Promise<boolean> => {
     return true;
   }
 
+  const current = source.kind === 'combined' ? 'объединённый набор' : `вопросы из «${source.fileName}»`;
+
   return props.ask({
-    message: `Заменить вопросы из «${source.fileName}» вопросами из «${newFileName}»?`,
+    message: `Заменить ${current} вопросами из «${newFileName}»?`,
     confirmLabel: 'Да, заменить',
   });
 };
 
-const loadFile = async (event: Event): Promise<void> => {
-  if (!(event.target instanceof HTMLInputElement)) {
-    return;
-  }
-
-  const file = event.target.files?.[0];
-
-  // Сброс, чтобы тот же файл можно было выбрать снова после исправления
-  event.target.value = '';
-
-  if (file === undefined) {
-    return;
-  }
-
-  const result = parseQuestionsFile(await readTextFile(file));
-
-  if (!result.isValid) {
-    fileErrors.value = result.errors;
-    rejectedFileName.value = file.name;
-
-    return;
-  }
-
-  fileErrors.value = [];
-
-  if (await confirmReplace(file.name)) {
-    isListVisible.value = false;
-    emit('change', { source: { kind: 'file', fileName: file.name }, questions: result.questions });
+const replaceQuestions = async (questions: Question[], fileName: string): Promise<void> => {
+  if (await confirmReplace(fileName)) {
+    emit('change', { source: { kind: 'file', fileName }, questions });
   }
 };
 
 const resetToTest = async (): Promise<void> => {
   const isConfirmed = await props.ask({
-    message: 'Вернуть тестовые вопросы? Загруженный файл придётся выбрать заново.',
+    message: props.questionSet.source.kind === 'combined'
+      ? 'Вернуть тестовые вопросы? Объединённый набор будет потерян.'
+      : 'Вернуть тестовые вопросы? Загруженный файл придётся выбрать заново.',
     confirmLabel: 'Да, вернуть тестовые',
   });
 
@@ -153,57 +100,5 @@ const downloadExample = (): void => {
 .questions-panel__source {
   margin: 0 0 16px;
   font-size: 18px;
-}
-
-.questions-panel__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.questions-panel__file {
-  display: none;
-}
-
-.questions-panel__errors {
-  margin-top: 16px;
-  padding: 16px;
-  color: #ffd2d5;
-  background: #3a1520;
-  border: 1px solid #7a2a3a;
-  border-radius: 10px;
-}
-
-.questions-panel__errors-title {
-  margin: 0 0 8px;
-  font-weight: 600;
-}
-
-.questions-panel__errors-list {
-  margin: 0;
-  padding-left: 20px;
-  line-height: 1.5;
-}
-
-.questions-panel__list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 16px 0 0;
-  padding-left: 24px;
-}
-
-.questions-panel__question {
-  line-height: 1.4;
-}
-
-.questions-panel__text {
-  white-space: pre-line;
-}
-
-.questions-panel__answer {
-  margin-left: 12px;
-  font-weight: 700;
-  color: var(--gold);
 }
 </style>

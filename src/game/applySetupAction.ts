@@ -96,6 +96,8 @@ export const applySetupAction = (state: GameState, action: GameAction): GameStat
     case 'nextRound':
     case 'finishGame':
     case 'revealNextPlace':
+    case 'appendQuestions':
+    case 'extendGame':
     case 'newGame':
       return state;
   }

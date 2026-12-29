@@ -27,7 +27,8 @@ const isQuestion = (value: unknown): value is Question =>
   isRecord(value) && typeof value.text === 'string' && typeof value.answer === 'string';
 
 const isQuestionSource = (value: unknown): value is QuestionSource =>
-  isRecord(value) && (value.kind === 'test' || (value.kind === 'file' && typeof value.fileName === 'string'));
+  isRecord(value) &&
+  (value.kind === 'test' || value.kind === 'combined' || (value.kind === 'file' && typeof value.fileName === 'string'));
 
 const isQuestionSet = (value: unknown): value is QuestionSet => {
   if (!isRecord(value)) {
@@ -121,6 +122,7 @@ export const parseGameState = (value: unknown): GameState | null => {
     questionSet,
     roundCount,
     currentRound,
+    isExtended,
     round,
     playedQuestionIndexes,
     startedTeamIds,
@@ -137,6 +139,7 @@ export const parseGameState = (value: unknown): GameState | null => {
     isCount(roundCount) &&
     roundCount <= questionSet.questions.length &&
     isCount(currentRound) &&
+    (isExtended === undefined || typeof isExtended === 'boolean') &&
     isRound(round) &&
     (round === null || round.questionIndex < questionSet.questions.length) &&
     isCountList(playedQuestionIndexes) &&
@@ -157,6 +160,7 @@ export const parseGameState = (value: unknown): GameState | null => {
     questionSet,
     roundCount,
     currentRound,
+    isExtended,
     round,
     playedQuestionIndexes,
     startedTeamIds,

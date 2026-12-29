@@ -2,9 +2,12 @@ import { applySetupAction } from './applySetupAction';
 import { applyDebugAction } from './debug/applyDebugAction';
 import { getPlaceGroups } from './finish/getPlaceGroups';
 import { getStandings } from './finish/getStandings';
+import { isExtensionAllowed } from './finish/isExtensionAllowed';
+import { getNewQuestions } from './questions/getNewQuestions';
+import { getRemainingQuestionIndexes } from './questions/getRemainingQuestionIndexes';
 import { applyRoundAction } from './round/applyRoundAction';
 import { startRound } from './round/startRound';
-import type { GameAction, GameState, RoundRandom } from './types';
+import type { GameAction, GameState, Question, RoundRandom } from './types';
 
 const isRoundOver = ({ round }: GameState): boolean => round !== null && round.outcome !== null;
 
@@ -27,11 +30,39 @@ const revealNextPlace = (state: GameState): GameState => {
   return state.revealedPlaceCount < groupCount ? { ...state, revealedPlaceCount: state.revealedPlaceCount + 1 } : state;
 };
 
+const appendQuestions = (state: GameState, incoming: Question[]): GameState => {
+  const existing = state.questionSet.questions;
+  const added = getNewQuestions({ existing, incoming });
+
+  if (added.length === 0) {
+    return state;
+  }
+
+  return { ...state, questionSet: { source: { kind: 'combined' }, questions: [...existing, ...added] } };
+};
+
+const extendGame = (state: GameState, { additionalRounds, random }: Extract<GameAction, { type: 'extendGame' }>): GameState => {
+  if (!Number.isInteger(additionalRounds) || additionalRounds < 1 || additionalRounds > getRemainingQuestionIndexes(state).length) {
+    return state;
+  }
+
+  const extended: GameState = {
+    ...state,
+    stage: 'playing',
+    isExtended: true,
+    roundCount: state.currentRound + additionalRounds,
+    revealedPlaceCount: 0,
+  };
+
+  return startNextRound(extended, random);
+};
+
 // Команды, вопросы и число раундов остаются — можно переиграть тем же составом (спека 002, Q6)
 const startNewGame = (state: GameState): GameState => ({
   ...state,
   stage: 'setup',
   currentRound: 0,
+  isExtended: undefined,
   round: null,
   playedQuestionIndexes: [],
   startedTeamIds: [],
@@ -64,6 +95,8 @@ const applyPlayingAction = (state: GameState, action: GameAction): GameState => 
       return startNextRound(state, action.random);
     case 'finishGame':
       return finishGame(state);
+    case 'appendQuestions':
+    case 'extendGame':
     case 'revealNextPlace':
       return state;
     case 'newGame':
@@ -91,6 +124,10 @@ export const applyAction = (state: GameState, action: GameAction): GameState => 
       }
 
       switch (action.type) {
+        case 'appendQuestions':
+          return isExtensionAllowed(state) ? appendQuestions(state, action.questions) : state;
+        case 'extendGame':
+          return isExtensionAllowed(state) ? extendGame(state, action) : state;
         case 'newGame':
           return startNewGame(state);
         case 'revealNextPlace':

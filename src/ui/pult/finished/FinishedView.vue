@@ -25,6 +25,14 @@
       </PultButton>
     </section>
 
+    <ExtendGamePanel
+      v-if="isExtensionAllowed(state)"
+      class="finished-view__block"
+      :state="state"
+      :dispatch="dispatch"
+      :ask="ask"
+    />
+
     <NewGameButton :dispatch="dispatch" :ask="ask" />
   </div>
 </template>
@@ -33,10 +41,12 @@
 import { computed } from 'vue';
 import { getPlaceGroups, isPlaceRevealed } from '@/game/finish/getPlaceGroups';
 import { getStandings } from '@/game/finish/getStandings';
+import { isExtensionAllowed } from '@/game/finish/isExtensionAllowed';
 import type { GameAction, GameState } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
 import NewGameButton from '@/ui/pult/NewGameButton.vue';
 import PultButton from '@/ui/pult/PultButton.vue';
+import ExtendGamePanel from './ExtendGamePanel.vue';
 
 const props = defineProps<{
   state: GameState;

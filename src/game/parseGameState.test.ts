@@ -39,11 +39,22 @@ describe('parseGameState', () => {
     expect(parseGameState(JSON.parse(JSON.stringify(FAKE_STATE)))).toEqual(FAKE_STATE);
   });
 
+  it('Should restore an extended game with combined questions', () => {
+    const state = {
+      ...FAKE_STATE,
+      isExtended: true,
+      questionSet: { ...FAKE_STATE.questionSet, source: { kind: 'combined' } },
+    };
+
+    expect(parseGameState(state)).toEqual(state);
+  });
+
   it.each([
     ['nothing saved', null],
     ['string', 'испорчено'],
     ['array', []],
     ['state of step 007', { ...FAKE_STATE, version: 5 }],
+    ['invalid extension flag', { ...FAKE_STATE, isExtended: 1 }],
     ['unknown stage', { ...FAKE_STATE, stage: 'final' }],
     ['team without name', { ...FAKE_STATE, teams: [{ id: 'team-1' }] }],
     ['seven teams', { ...FAKE_STATE, teams: Array.from({ length: 7 }, (_, index) => ({ id: `t${index}`, name: 'А' })) }],

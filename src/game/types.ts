@@ -11,7 +11,7 @@ export type Question = {
   answer: string;
 };
 
-export type QuestionSource = { kind: 'test' } | { kind: 'file'; fileName: string };
+export type QuestionSource = { kind: 'combined' } | { kind: 'test' } | { kind: 'file'; fileName: string };
 
 export type QuestionSet = {
   source: QuestionSource;
@@ -103,6 +103,8 @@ export type GameState = {
   roundCount: number;
   // 0 во время подготовки
   currentRound: number;
+  // После продления исключаем повторы по тексту, в том числе в исходном наборе
+  isExtended?: boolean;
   round: RoundState | null;
   // Вопросы не повторяются в пределах игры
   playedQuestionIndexes: number[];
@@ -142,4 +144,6 @@ export type GameAction =
   | { type: 'nextRound'; random: RoundRandom }
   | { type: 'finishGame' }
   | { type: 'revealNextPlace' }
+  | { type: 'appendQuestions'; questions: Question[] }
+  | { type: 'extendGame'; additionalRounds: number; random: RoundRandom }
   | { type: 'newGame' };

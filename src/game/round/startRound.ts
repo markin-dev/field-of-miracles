@@ -1,3 +1,4 @@
+import { getRemainingQuestionIndexes } from '@/game/questions/getRemainingQuestionIndexes';
 import type { GameState, RoundRandom } from '@/game/types';
 import { pickIndex } from './pickIndex';
 
@@ -8,9 +9,9 @@ type StartRoundParams = {
 
 // Вопрос — из ещё не сыгранных в игре; начинающая команда — из ещё не начинавших в текущем круге (спека 003, FR-1, FR-2)
 export const startRound = ({ state, random }: StartRoundParams): GameState => {
-  const remainingQuestionIndexes = state.questionSet.questions
-    .map((_, index) => index)
-    .filter((index) => !state.playedQuestionIndexes.includes(index));
+  const remainingQuestionIndexes = state.isExtended
+    ? getRemainingQuestionIndexes(state)
+    : state.questionSet.questions.map((_, index) => index).filter((index) => !state.playedQuestionIndexes.includes(index));
 
   if (remainingQuestionIndexes.length === 0 || state.teams.length === 0) {
     return state;
