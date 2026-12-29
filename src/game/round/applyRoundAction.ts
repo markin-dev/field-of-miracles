@@ -128,8 +128,8 @@ const scoreSector = ({ step, sector, cellCount }: { step: RoundStep; sector: Sec
   }
 };
 
-const nameLetter = (step: RoundStep, rawLetter: string): GameState => {
-  const letter = normalizeLetter(rawLetter);
+const nameLetter = (step: RoundStep, action: Extract<RoundAction, { type: 'nameLetter' }>): GameState => {
+  const letter = normalizeLetter(action.letter);
   const sector = getSpunSector(step);
 
   const isAccepted =
@@ -143,7 +143,7 @@ const nameLetter = (step: RoundStep, rawLetter: string): GameState => {
   const cellCount = countLetterCells({ answer: getAnswer(step), letter });
 
   if (cellCount === 0) {
-    return passTurn(named);
+    return passTurn(toStep(named.state, { ...named.round, wrongLetterMessageIndex: action.wrongLetterMessageIndex }));
   }
 
   const scored = scoreSector({ step: named, sector, cellCount });
@@ -253,7 +253,7 @@ export const applyRoundAction = (state: GameState, action: RoundAction): GameSta
     case 'spinWheel':
       return round.phase === 'spin' ? spinWheel(step, action.random) : state;
     case 'nameLetter':
-      return nameLetter(step, action.letter);
+      return nameLetter(step, action);
     case 'openCell':
       return openCell(step, action.cellNumber);
     case 'guessWord':

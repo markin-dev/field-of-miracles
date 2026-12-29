@@ -8,7 +8,13 @@
         <BoardSnow :count="state.stage === 'playing' ? ROUND_SNOWFLAKES : SPLASH_SNOWFLAKES" />
 
         <div class="board-screen__content" :class="{ 'board-screen__content--full': state.stage !== 'setup' }">
-          <BoardRound v-if="state.stage === 'playing'" :state="state" :sound="sound" />
+          <BoardRound
+            v-if="state.stage === 'playing'"
+            :state="state"
+            :sound="sound"
+            :class="{ 'board-screen__round--instant-wheel': isWheelEntryInstant }"
+            :debug-settings="debugSettings.settings.value"
+          />
 
           <BoardFinish v-else-if="state.stage === 'finished'" :state="state" :sound="sound" />
 
@@ -21,6 +27,8 @@
         <div class="board-screen__garland">
           <Garland :count="GARLAND_BULBS" is-blinking />
         </div>
+
+        <BoardWrongLetterNotice v-if="wrongLetterMessage" :message="wrongLetterMessage" />
       </div>
     </BoardStage>
 
@@ -36,15 +44,18 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { useBoardSound } from '@/ui/composables/useBoardSound';
+import { useDebugSettings } from '@/ui/composables/useDebugSettings';
 import { useFullscreen } from '@/ui/composables/useFullscreen';
 import { useGame } from '@/ui/composables/useGame';
 import { useIdleCursor } from '@/ui/composables/useIdleCursor';
+import { useWrongLetterNotice } from '@/ui/composables/useWrongLetterNotice';
 import Garland from '@/ui/shared/Garland.vue';
 import BoardFinish from './BoardFinish.vue';
 import BoardRound from './BoardRound.vue';
 import BoardStage from './BoardStage.vue';
 import BoardTeams from './BoardTeams.vue';
 import BoardTitle from './BoardTitle.vue';
+import BoardWrongLetterNotice from './BoardWrongLetterNotice.vue';
 import BoardSky from './decor/BoardSky.vue';
 import BoardSnow from './decor/BoardSnow.vue';
 import BoardWinterScene from './decor/BoardWinterScene.vue';
@@ -66,8 +77,16 @@ const idleCursor = useIdleCursor({ delayMs: CURSOR_IDLE_MS });
 // Один звук на окно табло: раунд и итоги только решают, что сыграть (спека 009)
 const sound = useBoardSound();
 const { state } = game;
+const debugSettings = useDebugSettings();
+
+const wrongLetterNotice = useWrongLetterNotice({
+  getState: () => state.value,
+  getPreview: () => debugSettings.settings.value.wrongLetterPreview,
+});
+
 const { isFullscreen } = fullscreen;
 const { isCursorHidden } = idleCursor;
+const { message: wrongLetterMessage, isWheelEntryInstant } = wrongLetterNotice;
 const isSoundUnlocked = sound.isUnlocked;
 
 // Этот клик ведущий делает всегда — он же разрешает звук (спека 009, FR-7)
@@ -81,12 +100,16 @@ const enterFullscreen = (): void => {
 
 onMounted(() => {
   game.init();
+  debugSettings.init();
+  wrongLetterNotice.init();
   fullscreen.init();
   idleCursor.init();
   sound.init();
 });
 
 onBeforeUnmount(() => {
+  wrongLetterNotice.destroy();
+  debugSettings.destroy();
   game.destroy();
   fullscreen.destroy();
   idleCursor.destroy();
@@ -128,6 +151,10 @@ onBeforeUnmount(() => {
 /* Раунд и итоги сами раскладывают всю сцену (BoardRound, BoardFinish) */
 .board-screen__content--full {
   padding: 0;
+}
+
+.board-screen__round--instant-wheel {
+  --wheel-entry-duration: 0s;
 }
 
 /* Гирлянда по верхнему краю — на всех экранах (спека 010, FR-3) */

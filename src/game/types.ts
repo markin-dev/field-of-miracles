@@ -75,6 +75,7 @@ export type RoundState = {
   eliminatedTeamIds: string[];
   // Нормализованы: Ё хранится как Е. Открытые клетки не хранятся — выводятся из названных букв
   namedLetters: string[];
+  wrongLetterMessageIndex?: number;
   // null — раунд идёт; иначе слово открыто целиком
   outcome: RoundOutcome | null;
   lastSpin: Spin | null;
@@ -121,7 +122,7 @@ export type GameAction =
   | { type: 'setQuestions'; questionSet: QuestionSet }
   | { type: 'setRoundCount'; roundCount: number }
   | { type: 'startGame'; random: RoundRandom }
-  | { type: 'nameLetter'; letter: string }
+  | { type: 'nameLetter'; letter: string; wrongLetterMessageIndex?: number }
   | { type: 'passTurn' }
   | { type: 'guessWord'; isCorrect: boolean }
   | { type: 'revealWord' }

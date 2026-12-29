@@ -124,6 +124,8 @@
 import { getSnowballTargets } from '@/game/round/getSnowballTargets';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { GAME_CONFIG } from '@/game/config';
+import { countLetterCells } from '@/game/round/countLetterCells';
+import { pickIndex } from '@/game/round/pickIndex';
 import { getWordCells } from '@/game/round/getWordCells';
 import type { GameAction, GameState } from '@/game/types';
 import type { ConfirmRequest } from '@/ui/composables/useConfirm';
@@ -213,6 +215,18 @@ const spinWheel = (): void => {
 
 const nameLetter = (letter: string): void => {
   isGuessing.value = false;
+
+  if (round.value?.namedLetters.includes(letter) || !question.value) {
+    return;
+  }
+
+  if (countLetterCells({ answer: question.value.answer, letter }) === 0) {
+    const wrongLetterMessageIndex = pickIndex({ roll: Math.random(), length: GAME_CONFIG.wrongLetterMessages.length });
+    props.dispatch({ type: 'nameLetter', letter, wrongLetterMessageIndex });
+
+    return;
+  }
+
   props.dispatch({ type: 'nameLetter', letter });
 };
 

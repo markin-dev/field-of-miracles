@@ -59,9 +59,9 @@ describe('useLetterKeys', () => {
     expect(onLetter).not.toHaveBeenCalled();
   });
 
-  it('Should ignore typing in input', () => {
+  it.each(['input', 'select'])('Should ignore typing in %s', (tag) => {
     const { onLetter, destroy } = initLetterKeys();
-    const input = document.createElement('input');
+    const input = document.createElement(tag);
 
     document.body.append(input);
     press({ key: 'а' }, input);

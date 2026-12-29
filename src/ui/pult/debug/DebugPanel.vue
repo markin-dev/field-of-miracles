@@ -33,6 +33,22 @@
     </section>
 
     <section class="debug-panel__section">
+      <h3 class="debug-panel__title">Неправильная буква</h3>
+
+      <div class="debug-panel__row">
+        <select v-model="messageIndex" class="debug-panel__message" aria-label="Надпись при неправильной букве">
+          <option v-for="(message, index) in GAME_CONFIG.wrongLetterMessages" :key="index" :value="index">
+            {{ message }}
+          </option>
+        </select>
+
+        <PultButton size="sm" data-test="preview-wrong-letter" @click="previewMessage">
+          Показать на табло
+        </PultButton>
+      </div>
+    </section>
+
+    <section class="debug-panel__section">
       <h3 class="debug-panel__title">Быстрый старт</h3>
 
       <div class="debug-panel__row">
@@ -151,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { GAME_CONFIG } from '@/game/config';
 import { ALPHABET } from '@/game/round/alphabet';
 import { countLetterCells } from '@/game/round/countLetterCells';
@@ -175,6 +191,13 @@ const props = withDefaults(defineProps<{
   isMuted: boolean;
   requestPreview: (sound: PreviewSound) => void;
 }>(), { isMuted: false });
+
+const messageIndex = ref(0);
+
+const previewMessage = (): void => {
+  const id = (props.settings.wrongLetterPreview?.id ?? 0) + 1;
+  props.update({ wrongLetterPreview: { id, index: messageIndex.value } });
+};
 
 const SOUND_LABELS: Record<PreviewSound, string> = {
   crackle: 'Треск барабана',
@@ -272,6 +295,16 @@ const setScore = ({ teamId, field, event }: ScoreChange): void => {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+.debug-panel__message {
+  max-width: 100%;
+  padding: 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--night-400);
+  border: 1px solid var(--text-muted);
+  border-radius: 8px;
 }
 
 .debug-panel__button {

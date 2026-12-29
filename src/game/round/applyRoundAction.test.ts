@@ -156,6 +156,19 @@ describe('applyRoundAction', () => {
   });
 
   describe('nameLetter', () => {
+    it.each([
+      ['Б', 1],
+      ['О', undefined],
+    ] satisfies [string, number | undefined][])('Should record the notice index only for a miss (%s)', (letter, expected) => {
+      const { round } = applyRoundAction(afterSpin({ label: '500' }), {
+        type: 'nameLetter',
+        letter,
+        wrongLetterMessageIndex: 1,
+      });
+
+      expect(round?.wrongLetterMessageIndex).toBe(expected);
+    });
+
     it('Should not accept letter before spin', () => {
       expect(applyRoundAction(FAKE_STATE, { type: 'nameLetter', letter: 'О' })).toBe(FAKE_STATE);
     });

@@ -22,6 +22,19 @@ afterEach(() => vi.clearAllMocks());
 
 describe('useDebugSettings', () => {
   describe('init', () => {
+    it.each([
+      [1, 0, true],
+      [0, 0, false],
+      [1, -1, false],
+      [1, 0.5, false],
+      [1, 999, false],
+    ] satisfies [number, number, boolean][])('Should validate preview id %s and index %s', (id, index, isValid) => {
+      const wrongLetterPreview = { id, index };
+      const { settings } = initSettings(JSON.stringify({ wrongLetterPreview }));
+
+      expect(settings.value.wrongLetterPreview).toEqual(isValid ? wrongLetterPreview : undefined);
+    });
+
     it('Should read saved settings', () => {
       const { settings } = initSettings(JSON.stringify(FAKE_SETTINGS));
 

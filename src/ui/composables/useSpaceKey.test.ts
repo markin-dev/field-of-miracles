@@ -48,9 +48,9 @@ describe('useSpaceKey', () => {
     expect(onSpace).not.toHaveBeenCalled();
   });
 
-  it('Should ignore space typed in input', () => {
+  it.each(['input', 'select'])('Should ignore space typed in %s', (tag) => {
     const { onSpace, destroy } = initSpaceKey();
-    const input = document.createElement('input');
+    const input = document.createElement(tag);
 
     document.body.append(input);
     press({ key: ' ' }, input);

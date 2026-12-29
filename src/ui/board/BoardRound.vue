@@ -58,7 +58,7 @@ import type { GameState } from '@/game/types';
 import { GAME_CONFIG } from '@/game/config';
 import { WHEEL_SECTORS } from '@/game/wheel';
 import type { BoardSound } from '@/ui/composables/useBoardSound';
-import { DEBUG_SPEED, useDebugSettings } from '@/ui/composables/useDebugSettings';
+import { DEBUG_SPEED, type DebugSettings } from '@/ui/composables/useDebugSettings';
 import { useRevealedState } from '@/ui/composables/useRevealedState';
 import { useWheelSpin } from '@/ui/composables/useWheelSpin';
 import { getSpinLabel } from '@/ui/shared/sectorView';
@@ -86,17 +86,15 @@ const FLIP_STEP_MS = 150;
 
 const props = defineProps<{
   state: GameState;
+  debugSettings: DebugSettings;
   // Звук табло — один на окно, создаётся в BoardScreen (спека 009)
   sound: BoardSound;
 }>();
 
-// Барабан в статике и ускорение — настройки админской панели (спека 007)
-const debugSettings = useDebugSettings();
-
 // Барабан крутится по настоящему состоянию, а всё остальное до остановки показывается как до вращения (спека 005, FR-18)
 const wheel = useWheelSpin({
   getSpin: () => props.state.round?.lastSpin ?? null,
-  getSpeed: () => (debugSettings.settings.value.isFast ? DEBUG_SPEED : 1),
+  getSpeed: () => (props.debugSettings.isFast ? DEBUG_SPEED : 1),
   // Треск по тому же пути и кривой, что у диска; отменили вращение — треск обрывается (спека 009, FR-2, FR-5)
   onSpinStart: (path) => props.sound.startCrackle(getCrackleTimes({ ...path, sectorCount: WHEEL_SECTORS.length })),
   onSpinCancel: () => props.sound.stopCrackle(),
@@ -113,7 +111,7 @@ watch(phase, (next, previous) => {
   }
 });
 
-const wheelPhase = computed(() => (phase.value === 'hidden' && debugSettings.settings.value.isWheelShown ? 'static' : phase.value));
+const wheelPhase = computed(() => (phase.value === 'hidden' && props.debugSettings.isWheelShown ? 'static' : phase.value));
 
 const revealed = useRevealedState({ getState: () => props.state, isSpinning: () => phase.value === 'spinning' });
 const shownState = revealed.revealedState;
@@ -192,13 +190,11 @@ const outcomeText = computed(() => {
 });
 
 onMounted(() => {
-  debugSettings.init();
   wheel.init();
   revealed.init();
 });
 
 onBeforeUnmount(() => {
-  debugSettings.destroy();
   wheel.destroy();
   revealed.destroy();
 });

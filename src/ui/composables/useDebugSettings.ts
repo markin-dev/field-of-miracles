@@ -1,9 +1,16 @@
 import { shallowRef, type Ref } from 'vue';
+import { GAME_CONFIG } from '@/game/config';
 import { readStoredValue } from '@/platform/storage/readStoredValue';
 import { subscribeStoredValue } from '@/platform/storage/subscribeStoredValue';
 import { writeStoredValue } from '@/platform/storage/writeStoredValue';
 
+export type WrongLetterPreview = {
+  id: number;
+  index: number;
+};
+
 export type DebugSettings = {
+  wrongLetterPreview?: WrongLetterPreview;
   // Барабан на табло неподвижно (спека 007, FR-4)
   isWheelShown: boolean;
   // Барабан в DEBUG_SPEED раз быстрее (спека 007, FR-6)
@@ -24,12 +31,28 @@ export const DEBUG_SPEED = 5;
 
 const DEFAULT_DEBUG_SETTINGS: DebugSettings = { isWheelShown: false, isFast: false };
 
+const isWrongLetterPreview = (value: unknown): value is WrongLetterPreview =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'number' &&
+  Number.isSafeInteger(value.id) &&
+  value.id > 0 &&
+  'index' in value &&
+  typeof value.index === 'number' &&
+  Number.isInteger(value.index) &&
+  value.index >= 0 &&
+  value.index < GAME_CONFIG.wrongLetterMessages.length;
+
 const parseDebugSettings = (value: unknown): DebugSettings => {
   if (typeof value !== 'object' || value === null) {
     return DEFAULT_DEBUG_SETTINGS;
   }
 
+  const preview = 'wrongLetterPreview' in value ? value.wrongLetterPreview : undefined;
+
   return {
+    wrongLetterPreview: isWrongLetterPreview(preview) ? preview : undefined,
     isWheelShown: 'isWheelShown' in value && value.isWheelShown === true,
     isFast: 'isFast' in value && value.isFast === true,
   };

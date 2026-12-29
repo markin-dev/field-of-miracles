@@ -1,5 +1,8 @@
 <template>
-  <div class="board-wheel" :class="{ 'board-wheel--visible': phase !== 'hidden' }">
+  <div
+    class="board-wheel"
+    :class="{ 'board-wheel--visible': phase !== 'hidden', 'board-wheel--spinning': phase === 'spinning' }"
+  >
     <div class="board-wheel__wheel">
       <div class="board-wheel__disc" :style="discStyle">
         <svg class="board-wheel__svg" viewBox="-500 -500 1000 1000" aria-hidden="true">
@@ -161,6 +164,10 @@ const discStyle = computed(() => ({
 .board-wheel--visible {
   visibility: visible;
   opacity: 1;
+}
+
+.board-wheel--spinning {
+  transition-duration: var(--wheel-entry-duration, 0.4s);
 }
 
 /* Обод шире диска на 20 px с каждой стороны, масштаб тот же: 1040 единиц на 1000 px, как у диска 1000 на 960 */
